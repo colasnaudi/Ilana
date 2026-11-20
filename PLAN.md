@@ -1,0 +1,111 @@
+# Sylva — Plan de réalisation
+
+Application web d'estimation indicative de parcelles forestières à partir du LiDAR HD IGN.
+Ce document est la feuille de route vivante : chaque phase est mise à jour au démarrage, cochée à la fin, et les décisions prises y sont consignées.
+
+## Architecture cible
+
+```
+apps/web       React + TS + Vite, MapLibre (2D), react-three-fiber (3D), TanStack Query, Zustand, Tailwind
+apps/api       FastAPI, SQLAlchemy + GeoAlchemy2, REST + WebSocket          (module Python : api)
+apps/worker    Pipeline géospatial + file de jobs RQ, CLI                     (module Python : worker)
+packages/core  Code Python partagé : schémas Pydantic, modèle d'estimation    (module Python : sylva_core)
+shared/        Jeux de tests de parité Python/TS (JSON), configs essences
+data/samples/  Jeu de données hors ligne (LAZ découpé + parcelle)
+docs/          data-sources.md, notes techniques
+```
+
+Services Docker : `web`, `api`, `worker`, `db` (PostGIS), `redis`. Volume partagé `sylva-cache` monté en `/cache` dans api et worker.
+
+Flux : web → `POST /estimations` → api insère un job en base et l'enfile dans Redis (RQ) → worker exécute le pipeline et publie la progression sur un canal pub/sub Redis `estimation:{id}` → api relaie sur `WS /ws/estimations/{id}` → web affiche les arbres au fil de l'eau.
+
+## Décisions techniques
+
+| Sujet | Choix | Justification |
+|---|---|---|
+| File de jobs | **RQ** (plutôt qu'arq) | Le pipeline est CPU-bound et synchrone (numpy/scipy/rasterio). RQ exécute chaque job dans un processus forké : isolation mémoire, pas de boucle asyncio à contourner avec des executors. arq brille pour des tâches I/O async, ce qui n'est pas notre cas. L'API n'a qu'à enfiler (opération très courte, faite dans un threadpool). La progression passe par le pub/sub Redis, indépendant de la file. |
+| Gestion Python | **uv workspace** (un seul `uv.lock` à la racine) | Rapide, reproductible, trois paquets (api, worker, core) qui se partagent le code sans publication. |
+| Gestion JS | **pnpm workspace** | Lockfile strict, rapide. Le module d'estimation TS vit dans `apps/web/src/estimation` (pas besoin d'un paquet séparé tant qu'il n'a qu'un consommateur). |
+| Lecture LAZ | **laspy + lazrs** comme lecteur de référence ; PDAL optionnel | PDAL n'est pas installable par pip sans la bibliothèque native (échec CMake vérifié). laspy+lazrs s'installe partout en wheels, y compris en CI. Le lecteur est derrière une interface `PointCloudReader` ; un adaptateur PDAL pourra être ajouté (image conda) sans toucher au pipeline. |
+| PostGIS | Image `imresamu/postgis:17-3.5` | L'image officielle `postgis/postgis` n'est publiée qu'en amd64 (vérifié) ; `imresamu/postgis` est le build multi-arch maintenu par un mainteneur du projet docker-postgis, mêmes scripts d'init. |
+| Front en dev Docker | Serveur Vite dans le conteneur `web`, proxy `/api` et `/ws` vers `api` | Une seule origine côté navigateur, pas de CORS à gérer, rechargement à chaud. Build de production servi statiquement plus tard si besoin. |
+| Migrations | Alembic (phase 4) | Standard avec SQLAlchemy. |
+| Types TS | `openapi-typescript` depuis `openapi.json` exporté par l'API | Pas de runtime ajouté, types seulement. |
+| Lint/format | ruff (lint + format) ; eslint + prettier ; `tsc --noEmit` | Demandé, un outil par langage. |
+| Tailwind | v4 via le plugin Vite | Configuration minimale. |
+
+## Phases
+
+### Phase 0 — Socle
+- [x] Dépôt git, `.gitignore`, `.editorconfig`, `.env.example`
+- [x] uv workspace : `packages/core`, `apps/api`, `apps/worker`, config ruff + pytest à la racine
+- [x] API minimale : `GET /health` (vérifie PostgreSQL et Redis), réglages par variables d'environnement
+- [x] Worker minimal : processus RQ, job `ping`, squelette de CLI `python -m worker.cli`
+- [x] Front minimal : Vite + React + TS + Tailwind + TanStack Query, page d'accueil en français qui affiche l'état des services
+- [x] eslint, prettier, vitest
+- [x] Dockerfiles + `docker-compose.yml` (web, api, worker, db, redis, volume cache) ; `docker compose up` fonctionne de bout en bout
+- [x] CI GitHub Actions : lint + format + tests Python, lint + typecheck + tests + build front, build des images
+- [x] README : démarrage en une commande
+
+### Phase 1 — Données
+- [ ] Vérifier chaque source et endpoint (API Carto cadastre, cadastre Etalab, LiDAR HD : index des dalles + téléchargement, MNT/MNS/MNH dérivés éventuels, BD Forêt V2 WFS, WMTS ortho/plan/cadastre) → `docs/data-sources.md`
+- [ ] Client cadastre (recherche par référence, par point) derrière une interface
+- [ ] Client LiDAR HD : index des dalles, sélection par emprise + tampon 20 m, téléchargement, cache disque
+- [ ] Client BD Forêt (essence dominante de la parcelle)
+- [ ] Jeu d'exemple hors ligne `data/samples/` (LAZ réel découpé sur une parcelle landaise, sinon nuage synthétique) + script de génération
+- [ ] Tests des clients avec réponses enregistrées (pas de réseau en CI)
+
+### Phase 2 — Pipeline
+- [ ] Config YAML `apps/worker/config/pipeline.yaml` + essences
+- [ ] Emprise et découpe des points
+- [ ] MNT (classe 2, 0,5 m, interpolation des trous), MNS, MNH (lissage, pits)
+- [ ] Détection des cimes (fenêtre variable selon la hauteur), segmentation watershed
+- [ ] Attributs par arbre, découpe à la parcelle, lots de diffusion
+- [ ] MNT sous-échantillonné pour la 3D
+- [ ] CLI `python -m worker.cli process --parcel ... --out ...`
+- [ ] Tests sur MNH synthétique (≥ 90 % des arbres retrouvés), test de bout en bout sur l'échantillon
+
+### Phase 3 — Estimation
+- [ ] Config par essence (hauteur→diamètre, cubage, table de production, prix) avec sources ou mention « placeholder » / « à calibrer »
+- [ ] Module Python pur `sylva_core.estimation`
+- [ ] Module TS pur `apps/web/src/estimation`
+- [ ] Cas de parité JSON partagés + tests des deux côtés
+- [ ] Indicateur de confiance
+
+### Phase 4 — API, jobs, WebSocket
+- [ ] Modèles SQLAlchemy/GeoAlchemy2 + Alembic
+- [ ] Endpoints parcelles, estimations, arbres (format colonnes binaire), terrain, config
+- [ ] Enfilage RQ, cache par empreinte (géométrie + version pipeline)
+- [ ] WebSocket relayant le pub/sub
+- [ ] Export OpenAPI + génération des types TS
+
+### Phase 5 — Carte 2D
+- [ ] MapLibre : ortho, plan, cadastre en surimpression
+- [ ] Recherche par référence cadastrale / adresse, clic, dessin de polygone
+- [ ] Panneau parcelle : surface, essence BD Forêt modifiable, bouton « Estimer »
+
+### Phase 6 — Scène 3D
+- [ ] Terrain depuis le MNT, contour drapé
+- [ ] Arbres en InstancedMesh (résineux / feuillus), coloration hauteur/volume/valeur
+- [ ] Survol / clic → fiche arbre, caméra cadrée, ciel et lumière
+- [ ] Apparition progressive par lots WebSocket ; 50 000 arbres fluides
+
+### Phase 7 — Résultats et paramètres
+- [ ] Indicateurs, histogramme des hauteurs, catégories de diamètre, fourchette de valeur
+- [ ] Curseurs (prix, prélèvement, essence, âge) avec recalcul instantané
+- [ ] Confiance + avertissement « estimation indicative »
+- [ ] Export CSV des arbres et résumé imprimable
+
+### Phase 8 — Finitions
+- [ ] Erreurs : pas de couverture LiDAR, parcelle non forestière, parcelle trop grande (limite configurable, 200 ha par défaut)
+- [ ] États de chargement, performances, accessibilité, tablette
+
+## Journal des décisions par phase
+
+### Phase 0 — Socle (terminée)
+- **TypeScript épinglé en `~6.0`** : TypeScript 7 est sorti, mais `typescript-eslint` 8.x ne supporte que `<6.1`. À revoir quand typescript-eslint suivra.
+- **happy-dom au lieu de jsdom** pour vitest : jsdom 31 (via undici 8) exige Node ≥ 22.22 et plante sous Node 22.14. happy-dom fonctionne dès Node 20. Node 24 est fixé pour Docker et la CI (`.nvmrc`).
+- **`/health`** vérifie PostGIS (`postgis_lib_version()`), Redis et la présence d'au moins un worker RQ ; répond toujours 200 avec `status: ok|degraded` pour que le front affiche un état lisible.
+- **Front → API** : préfixe `/api` réécrit par le proxy Vite (l'API expose ses routes à la racine, comme dans la spécification) ; `/ws` relayé tel quel.
+- Images Python : `python:3.12-slim` + uv, venv dans `/opt/venv` ; les sources sont montées en volume en développement (rechargement uvicorn). Le worker ne se recharge pas automatiquement : `docker compose restart worker` après modification.
+- Vérifié : `docker compose up --build` → les 5 services démarrent, `/health` = ok (PostGIS 3.5.3, 1 worker), un job `ping` enfilé passe par Redis et est exécuté par le worker, page d'accueil rendue dans Chrome (bureau et tablette 768 px).
