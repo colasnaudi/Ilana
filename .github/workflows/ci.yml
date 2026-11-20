@@ -13,6 +13,19 @@ jobs:
   python:
     name: Python (ruff + pytest)
     runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: sylva
+          POSTGRES_PASSWORD: sylva
+          POSTGRES_DB: sylva
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sylva" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      SYLVA_REQUIRE_DB: "1"
+      SYLVA_TEST_DATABASE_URL: postgresql+psycopg://sylva:sylva@localhost:5433/sylva_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -22,6 +35,11 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+      - name: Cas de parité et OpenAPI à jour
+        run: |
+          uv run python -m sylva_core.estimation.cases
+          uv run python -m api.export_openapi
+          git diff --exit-code shared/estimation-cases apps/web/src/api/openapi.json
 
   web:
     name: Web (eslint + prettier + tsc + vitest + build)
@@ -34,6 +52,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Types TypeScript générés à jour
+        run: pnpm --filter web gen:api && git diff --exit-code apps/web/src/api/schema.d.ts
       - run: pnpm --filter web lint
       - run: pnpm --filter web typecheck
       - run: pnpm --filter web test

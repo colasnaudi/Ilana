@@ -16,6 +16,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-sylva}
     volumes:
       - sylva-db:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5433}:5432"   # exposé pour les tests locaux (5433 pour ne pas gêner un Postgres local)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -33,11 +35,13 @@ services:
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment: *python-env
-    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/apps/api/src", "--reload-dir", "/app/packages/core/src", "--reload-dir", "/app/packages/geodata/src"]
+    command: ["sh", "-c", "python -m sylva_db.migrate && exec uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/apps/api/src --reload-dir /app/packages/core/src --reload-dir /app/packages/geodata/src --reload-dir /app/packages/db/src"]
     volumes:
       - ./apps/api/src:/app/apps/api/src
       - ./packages/core/src:/app/packages/core/src
       - ./packages/geodata/src:/app/packages/geodata/src
+      - ./packages/db/src:/app/packages/db/src
+      - ./packages/db/alembic:/app/packages/db/alembic
       - ./data/samples:/app/data/samples:ro
       - ./shared/config:/app/shared/config:ro
       - sylva-cache:/cache
@@ -60,6 +64,7 @@ services:
       - ./apps/worker/config:/app/apps/worker/config
       - ./packages/core/src:/app/packages/core/src
       - ./packages/geodata/src:/app/packages/geodata/src
+      - ./packages/db/src:/app/packages/db/src
       - ./data/samples:/app/data/samples:ro
       - ./shared/config:/app/shared/config:ro
       - sylva-cache:/cache

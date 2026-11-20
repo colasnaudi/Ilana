@@ -11,6 +11,7 @@ apps/api       FastAPI, SQLAlchemy + GeoAlchemy2, REST + WebSocket          (mod
 apps/worker    Pipeline géospatial + file de jobs RQ, CLI                     (module Python : worker)
 packages/core  Code Python partagé : schémas Pydantic, modèle d'estimation    (module Python : sylva_core)
 packages/geodata Clients des sources de données (API et worker)             (module Python : sylva_geodata)
+packages/db    Modèle de données SQLAlchemy/GeoAlchemy2 + migrations Alembic (module Python : sylva_db)
 shared/        Jeux de tests de parité Python/TS (JSON), configs essences
 data/samples/  Jeu de données hors ligne (LAZ découpé + parcelle)
 docs/          data-sources.md, notes techniques
@@ -74,11 +75,11 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Indicateur de confiance
 
 ### Phase 4 — API, jobs, WebSocket
-- [ ] Modèles SQLAlchemy/GeoAlchemy2 + Alembic
-- [ ] Endpoints parcelles, estimations, arbres (format colonnes binaire), terrain, config
-- [ ] Enfilage RQ, cache par empreinte (géométrie + version pipeline)
-- [ ] WebSocket relayant le pub/sub
-- [ ] Export OpenAPI + génération des types TS
+- [x] Modèles SQLAlchemy/GeoAlchemy2 + Alembic
+- [x] Endpoints parcelles, estimations, arbres (format colonnes binaire), terrain, config
+- [x] Enfilage RQ, cache par empreinte (géométrie + version pipeline)
+- [x] WebSocket relayant le pub/sub
+- [x] Export OpenAPI + génération des types TS
 
 ### Phase 5 — Carte 2D
 - [ ] MapLibre : ortho, plan, cadastre en surimpression
@@ -149,3 +150,16 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - Escource (pin maritime, sans âge) : 195 m³/ha, G = 26,4 m²/ha, diamètre moyen 26,6 cm, H0 17,9 m, valeur centrale ≈ 6 300 €/ha (fourchette 4 700 – 7 900 €/ha), confiance élevée. Ordres de grandeur plausibles pour un pin maritime d'une trentaine d'années, **non validés** sur le terrain.
 - Recalcul TS de 50 000 arbres < 50 ms (test).
 - Limite connue : une valeur de diamètre tombant à 1 ulp d'une borne de catégorie pourrait être classée différemment entre Python et JS (`pow` non identique au bit près). Probabilité négligeable ; la tolérance ne couvre pas ce cas.
+
+### Phase 4 — API, jobs, WebSocket (terminée)
+- **Run / estimation** : le run (résultat du pipeline) est l'unité de cache, l'estimation (demande utilisateur) pointe vers un run avec ses paramètres. Clé de cache = géométrie normalisée au cm + version du pipeline + source + **groupe d'essence** (il change la fenêtre de détection ; prix, âge ou essence du même groupe ne relancent rien).
+- **Nouveau paquet `packages/db`** (modèles + Alembic) partagé par l'API et le worker. Arbres en base avec colonnes numériques + `geom` calculée (`GENERATED … STORED`) et index GiST ; insertion par `COPY`. Migrations appliquées au démarrage de l'API. GeoAlchemy2 crée lui-même l'index spatial des colonnes géométriques : l'index généré en double par l'autogénération a été retiré.
+- **WebSocket sans perte ni doublon** : le worker écrit chaque lot en base puis publie ; le serveur s'abonne, relit la base, relaie en filtrant par identifiant. Testé avec un client connecté avant le traitement (chaque arbre reçu exactement une fois) et après (rejeu complet).
+- **Indicateurs recalculés à la lecture** par le modèle Python (pas de stockage) : toujours cohérents avec la config courante. À mettre en cache si cela devient lent sur de grandes parcelles.
+- **Format binaire des arbres** (`SYLT` v1, coordonnées relatives en f32) documenté dans `docs/api.md`.
+- **Limite de surface unique** dans `shared/config/limits.yaml`, lue par l'API (refus 422 avant mise en file) et le worker.
+- **Erreurs** : `{detail: {code, message}}`, codes stables, messages en français ; erreurs du pipeline stockées sur le run et renvoyées par le WebSocket.
+- **Tests d'API sur une vraie PostGIS** (base `sylva_test` créée à la volée, port 5433 exposé par compose) ; ignorés si la base est absente, sauf en CI (`SYLVA_REQUIRE_DB=1`, service `postgis/postgis`).
+- **OpenAPI → TypeScript** : `python -m api.export_openapi` puis `pnpm --filter web gen:api` (openapi-typescript) ; la CI vérifie que les fichiers générés et les cas de parité sont à jour. Les événements WebSocket (hors OpenAPI) sont typés à la main dans `apps/web/src/api/client.ts`.
+- **Vérifié en réel dans Docker** (réseau, via le proxy Vite) : parcelle d'Escource, téléchargement de la dalle IGN (≈ 43 s), pipeline (≈ 6 s), 3 lots / 1 103 arbres uniques reçus ; seconde demande servie par le cache instantanément.
+- À améliorer (phase 8) : progression du téléchargement (aujourd'hui une seule étape de 43 s) ; lecture COPC partielle au lieu de la dalle entière.

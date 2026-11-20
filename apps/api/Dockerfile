@@ -9,6 +9,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
 COPY packages/geodata/pyproject.toml packages/geodata/pyproject.toml
+COPY packages/db/pyproject.toml packages/db/pyproject.toml
 COPY apps/api/pyproject.toml apps/api/pyproject.toml
 COPY apps/worker/pyproject.toml apps/worker/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -16,6 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY packages/core packages/core
 COPY packages/geodata packages/geodata
+COPY packages/db packages/db
 COPY shared/config shared/config
 COPY apps/api apps/api
 COPY apps/worker/pyproject.toml apps/worker/pyproject.toml
@@ -25,4 +27,5 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 EXPOSE 8000
 COPY data/samples data/samples
 
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Migrations appliquées au démarrage, puis serveur.
+CMD ["sh", "-c", "python -m sylva_db.migrate && uvicorn api.main:app --host 0.0.0.0 --port 8000"]
