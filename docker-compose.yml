@@ -39,6 +39,7 @@ services:
       - ./packages/core/src:/app/packages/core/src
       - ./packages/geodata/src:/app/packages/geodata/src
       - ./data/samples:/app/data/samples:ro
+      - ./shared/config:/app/shared/config:ro
       - sylva-cache:/cache
     ports:
       - "${API_PORT:-8000}:8000"
@@ -60,6 +61,7 @@ services:
       - ./packages/core/src:/app/packages/core/src
       - ./packages/geodata/src:/app/packages/geodata/src
       - ./data/samples:/app/data/samples:ro
+      - ./shared/config:/app/shared/config:ro
       - sylva-cache:/cache
     depends_on:
       db: { condition: service_healthy }

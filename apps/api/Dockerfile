@@ -16,6 +16,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY packages/core packages/core
 COPY packages/geodata packages/geodata
+COPY shared/config shared/config
 COPY apps/api apps/api
 COPY apps/worker/pyproject.toml apps/worker/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv \

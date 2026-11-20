@@ -67,11 +67,11 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Tests sur MNH synthétique (≥ 90 % des arbres retrouvés), test de bout en bout sur l'échantillon
 
 ### Phase 3 — Estimation
-- [ ] Config par essence (hauteur→diamètre, cubage, table de production, prix) avec sources ou mention « placeholder » / « à calibrer »
-- [ ] Module Python pur `sylva_core.estimation`
-- [ ] Module TS pur `apps/web/src/estimation`
-- [ ] Cas de parité JSON partagés + tests des deux côtés
-- [ ] Indicateur de confiance
+- [x] Config par essence (hauteur→diamètre, cubage, table de production, prix) avec sources ou mention « placeholder » / « à calibrer »
+- [x] Module Python pur `sylva_core.estimation`
+- [x] Module TS pur `apps/web/src/estimation`
+- [x] Cas de parité JSON partagés + tests des deux côtés
+- [x] Indicateur de confiance
 
 ### Phase 4 — API, jobs, WebSocket
 - [ ] Modèles SQLAlchemy/GeoAlchemy2 + Alembic
@@ -137,3 +137,15 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **Limite connue** : peuplements très serrés. Rappel 67 % à 3,5 m d'espacement, 46 % à 3 m (précision 100 %) : les cimes trop proches fusionnent. Cela concerne les jeunes peuplements non éclaircis (> 1 000 tiges/ha). À intégrer dans l'indicateur de confiance (phase 3) et à calibrer (coefficients `window` marqués placeholder).
 - Erreurs métier typées (`ParcelTooLargeError`, `NoLidarCoverageError`, `NoGroundPointsError`) avec un code stable pour l'API.
 - CLI : `python -m worker.cli process --parcel <geojson | IDU | INSEE:SECTION:NUMERO> --out DIR [--offline] [--source cloud|raster]` → `trees.csv`, `dtm.tif`, `chm.tif`, `terrain.npz`, `summary.json`.
+
+### Phase 3 — Estimation (terminée)
+- **Config unique `shared/config/species.yaml`** (7 essences : pin maritime, pin sylvestre, Douglas, autres résineux, chêne, hêtre, autres feuillus) lue par Python et par les tests TS ; l'API la servira au front (`GET /config/species`). Chaque coefficient est commenté « placeholder / à calibrer » ; `calibration_status: a_calibrer` est exposé dans chaque résultat pour l'interface.
+- **Correspondance BD Forêt → essence** établie sur les valeurs réellement observées (relevé WFS sur 4 régions). Mes premières valeurs écrites de mémoire étaient en partie fausses (`Autre pin` au lieu de `Pin autre`) ; `Mixte`, `NC`, `NR` restent sans correspondance (choix utilisateur).
+- **Modèles** : diamètre `power` (a·h^b·houppier^c) ou `linear` ; volume par coefficient de forme ; fertilité par courbe Chapman-Richards normalisée à l'âge de référence → classe la plus proche → accroissement de la table ; sans âge, classe par défaut + motif `no_age`.
+- **H0** = moyenne des hauteurs des 100 plus gros diamètres à l'hectare, départage explicite (hauteur puis rang).
+- **Valeur** par catégorie de diamètre en fourchette basse/centrale/haute ; facteur de prix global et surcharges par catégorie ; récolte = taux de prélèvement × volume et valeur (proportionnel, simple).
+- **Confiance** : score 3 − pénalités (feuillus −2, > 1 000 tiges/ha −1 [limite de détection mesurée en phase 2], CV des hauteurs > 0,30 −1 [plusieurs étages], < 30 arbres −1). Résineux régulier → élevée ; feuillu dense → faible. Motifs renvoyés avec messages en français.
+- **Parité** : implémentation Python en boucles simples (pas de numpy) pour être ligne à ligne identique au TS ; arrondis `floor(x + 0.5)`, carrés `q * q`. 8 cas partagés (`shared/estimation-cases/`, dont les 1 102 arbres réels d'Escource, un cas d'égalités de diamètre et une essence de test en modèle linéaire), sorties calculées par Python, recalculées en TS avec tolérance relative 1e-9. Un test Python vérifie que les cas sont à jour avec le code et la config. Vérifié par mutation : une erreur de départage de H0 ou de prix fait échouer la parité.
+- Escource (pin maritime, sans âge) : 195 m³/ha, G = 26,4 m²/ha, diamètre moyen 26,6 cm, H0 17,9 m, valeur centrale ≈ 6 300 €/ha (fourchette 4 700 – 7 900 €/ha), confiance élevée. Ordres de grandeur plausibles pour un pin maritime d'une trentaine d'années, **non validés** sur le terrain.
+- Recalcul TS de 50 000 arbres < 50 ms (test).
+- Limite connue : une valeur de diamètre tombant à 1 ulp d'une borne de catégorie pourrait être classée différemment entre Python et JS (`pow` non identique au bit près). Probabilité négligeable ; la tolérance ne couvre pas ce cas.
