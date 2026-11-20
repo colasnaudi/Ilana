@@ -1,6 +1,9 @@
 # Contexte de build : racine du dépôt (workspace uv).
-# rasterio, shapely, pyproj et laspy/lazrs sont distribués en wheels autonomes : pas de GDAL système.
+# rasterio, shapely, pyproj et laspy/lazrs sont distribués en wheels (GDAL inclus) ;
+# seule libexpat manque dans l'image slim (requise par le GDAL embarqué de rasterio).
 FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
 
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PROJECT_ENVIRONMENT=/opt/venv PATH="/opt/venv/bin:$PATH"
