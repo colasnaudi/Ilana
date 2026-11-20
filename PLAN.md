@@ -87,10 +87,10 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Panneau parcelle : surface, essence BD Forêt modifiable, bouton « Estimer »
 
 ### Phase 6 — Scène 3D
-- [ ] Terrain depuis le MNT, contour drapé
-- [ ] Arbres en InstancedMesh (résineux / feuillus), coloration hauteur/volume/valeur
-- [ ] Survol / clic → fiche arbre, caméra cadrée, ciel et lumière
-- [ ] Apparition progressive par lots WebSocket ; 50 000 arbres fluides
+- [x] Terrain depuis le MNT, contour drapé
+- [x] Arbres en InstancedMesh (résineux / feuillus), coloration hauteur/volume/valeur
+- [x] Survol / clic → fiche arbre, caméra cadrée, ciel et lumière
+- [x] Apparition progressive par lots WebSocket ; 50 000 arbres fluides
 
 ### Phase 7 — Résultats et paramètres
 - [ ] Indicateurs, histogramme des hauteurs, catégories de diamètre, fourchette de valeur
@@ -178,3 +178,17 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **Vérification navigateur** : `pnpm --filter web e2e` pilote le Chrome installé via playwright-core (aucun navigateur téléchargé) sur la pile Docker : recherche, estimation (1 103 arbres), clic sur une parcelle voisine, dessin, captures bureau / tablette / mobile, échec si erreur console. Hors CI (réseau et Chrome requis). L'extension Chrome de l'environnement ne répondait pas.
 - Tests composants (Testing Library + happy-dom, carte simulée) : parcours recherche → parcelle → BD Forêt → estimation → WebSocket simulé, erreurs serveur, zone trop grande, zone non boisée.
 - À traiter plus tard : paquet JS de plus de 500 ko (MapLibre ; Three.js s'y ajoutera) → découpage en phase 8.
+
+### Phase 6 — Scène 3D (terminée)
+- **Terrain diffusé avant les arbres** : le worker enregistre le MNT dès sa fin de calcul et publie `{"type": "terrain"}` ; `GET /terrain` répond dès cet instant (409 avant). Séquence réelle observée : `mnt → mns → terrain → mnh → detection → trees → trees → done`. Le sol et le contour apparaissent d'abord, puis les arbres poussent dessus.
+- **Une seule connexion WebSocket** (`EstimationSession`) alimente un tampon d'arbres hors de React (`TreeBuffer`, tableaux typés extensibles, coordonnées relatives au centre de la parcelle pour garder le centimètre en float32) et le store de session ; panneau et scène lisent ce store.
+- **Un seul `InstancedMesh`** (un appel de dessin) : cône + tronc pour les résineux, houppier arrondi + tronc pour les feuillus (≈ 50 triangles, couleurs de sommets : tronc brun, houppier teinté par la couleur d'instance). Matrices écrites directement dans le tampon d'instances, **uniquement pour les nouveaux arbres** de chaque lot ; rotation pseudo-aléatoire stable par arbre.
+- **Couleur** : hauteur, volume ou valeur (volume et valeur calculés par le modèle TS sur les arbres reçus), rampe paille → vert de pin → vert profond, bornes aux 2e/98e centiles, légende chiffrée. Arbre survolé ou épinglé en résine.
+- **Survol / clic** : fiche (hauteur, largeur de houppier, diamètre, volume et valeur estimés) au survol, épinglée au clic ; lancers de rayon limités à 25/s.
+- **Terrain** maillé depuis le MNT sous-échantillonné, sombre hors de la parcelle (même logique que le masque 2D) ; contour drapé (interpolation bilinéaire, densifié tous les 2 m). Ciel, brouillard, lumière hémisphérique + soleil, pas d'ombres portées (coût). Rendu à la demande (`frameloop="demand"`) : aucun calcul GPU quand rien ne bouge.
+- **Bascule Carte / Vue 3D** ; la carte reste montée (position conservée). Scène et Three.js chargés à la demande (paquet séparé de 980 ko).
+- **Mesures** (`pnpm --filter web perf3d`, GPU réel Apple M4 via Chrome sans interface, 2880×1800, rotation continue, mode `?demo3d=N`) : **60 img/s à 50 000, 100 000 et 200 000 arbres** (plafond de l'écran) ; fiche affichée 30 à 50 ms après le survol (aller-retour du pilote compris). Cible du cahier des charges (50 000 à 60 img/s) atteinte avec une marge ×4. Mesure faite sur une seule machine : à confirmer sur un portable moins puissant.
+- **Défaut trouvé à la mesure** : pendant la diffusion, chaque lot relançait l'estimation et les couleurs sur *tous* les arbres (coût total quadratique : 8,8 s pour 200 000 arbres). Recalculs complets limités à un tous les 250 ms → 4,9 s (le débit nominal de la démonstration).
+- **Erreurs de mesure corrigées en route** : une première mesure du survol visait la carte MapLibre (deux canevas sur la page) ; une autre mesurait les images par seconde pendant la diffusion. Les chiffres ci-dessus sont ceux des mesures corrigées.
+- **Fiabilité des sources** : nouvelle erreur passagère IGN (WFS BD Forêt). Tous les clients JSON refont un essai sur 5xx / réponse illisible. Le scénario navigateur classe désormais les échecs de chargement : tuiles IGN absentes et sources IGN indisponibles (502 de l'API avec message clair) sont signalées sans faire échouer le scénario ; tout le reste le fait échouer.
+- Tests : tampon d'arbres, couleurs, terrain (décodage, interpolation), géométries, limitation des recalculs ; parcours panneau → WebSocket → tampon 3D.
