@@ -3,7 +3,6 @@
 
 footprint:
   buffer_m: 20            # tampon autour de la parcelle (arbres en bordure, interpolation)
-  max_area_ha: 200        # au-delà, la parcelle est refusée (phase 8)
 
 rasters:
   resolution_m: 0.5

@@ -5,11 +5,12 @@ import yaml
 from pydantic import BaseModel
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "config" / "pipeline.yaml"
+LIMITS = Path(__file__).resolve().parents[5] / "shared" / "config" / "limits.yaml"
 
 
 class FootprintCfg(BaseModel):
     buffer_m: float
-    max_area_ha: float
+    max_area_ha: float = 200.0  # surchargée par shared/config/limits.yaml
 
 
 class RastersCfg(BaseModel):
@@ -80,5 +81,9 @@ class PipelineConfig(BaseModel):
 SpeciesGroup = Literal["resineux", "feuillus"]
 
 
-def load_config(path: Path | None = None) -> PipelineConfig:
-    return PipelineConfig.model_validate(yaml.safe_load((path or DEFAULT_CONFIG).read_text()))
+def load_config(path: Path | None = None, limits: Path | None = None) -> PipelineConfig:
+    cfg = PipelineConfig.model_validate(yaml.safe_load((path or DEFAULT_CONFIG).read_text()))
+    limits_path = limits or LIMITS
+    if limits_path.exists():
+        cfg.footprint.max_area_ha = yaml.safe_load(limits_path.read_text())["max_area_ha"]
+    return cfg

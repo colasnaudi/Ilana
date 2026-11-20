@@ -1,0 +1,2 @@
+# Limites partagées par l'API (refus avant mise en file) et le worker.
+max_area_ha: 200            # surface maximale d'une parcelle ou d'un polygone dessiné

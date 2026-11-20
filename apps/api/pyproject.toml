@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
   "sylva-core",
   "sylva-geodata",
+  "sylva-db",
   "fastapi>=0.115",
   "uvicorn[standard]>=0.32",
   "pydantic-settings>=2.6",
@@ -26,3 +27,4 @@ packages = ["src/api"]
 [tool.uv.sources]
 sylva-core = { workspace = true }
 sylva-geodata = { workspace = true }
+sylva-db = { workspace = true }

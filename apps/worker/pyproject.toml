@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
   "sylva-core",
   "sylva-geodata",
+  "sylva-db",
   "pydantic-settings>=2.6",
   "redis>=5.2",
   "rq>=2.0",
@@ -33,3 +34,4 @@ packages = ["src/worker"]
 [tool.uv.sources]
 sylva-core = { workspace = true }
 sylva-geodata = { workspace = true }
+sylva-db = { workspace = true }
