@@ -5,7 +5,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel
 
-from sylva_geodata.http import SourceError, make_client
+from sylva_geodata.http import SourceError, get_json, make_client
 from sylva_geodata.settings import GeodataSettings
 
 Index = Literal["address", "parcel", "poi"]
@@ -26,9 +26,8 @@ class GeoplateformeGeocoder:
 
     def search(self, q: str, index: Index = "address", limit: int = 5) -> list[GeocodeResult]:
         try:
-            r = self._client.get(self._url, params={"q": q, "index": index, "limit": limit})
-            r.raise_for_status()
-            feats = r.json()["features"]
+            params = {"q": q, "index": index, "limit": limit}
+            feats = get_json(self._client, self._url, params)["features"]
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise SourceError(f"Géocodage : {exc}") from exc
         out = []

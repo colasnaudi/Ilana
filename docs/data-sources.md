@@ -34,6 +34,8 @@ Pièges constatés :
 
 **Incident constaté le 20/11/2026 (≈ 22 h 30)** : API Carto a renvoyé `500 Internal Server Error` sur une requête valide, puis a de nouveau répondu normalement quelques secondes plus tard. Comme le cadastre est le point d'entrée de l'application, un **secours automatique** a été ajouté : la couche WFS Géoplateforme `CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle` porte exactement les mêmes attributs (`idu`, `code_insee`, `section`, `numero`, `nom_com`, `contenance`). `FallbackCadastre` interroge API Carto, bascule sur le WFS en cas d'erreur et **journalise chaque bascule** (niveau WARNING). Par référence : `CQL_FILTER=code_insee='40094' AND section='0B' AND numero='0141'` ; par point : BBOX minuscule autour du point (axes lat, lon en EPSG:4326 / WFS 2.0) puis filtrage « le polygone contient le point » (la BBOX renvoie aussi les parcelles voisines).
 
+**Second incident (20/11/2026, ≈ 23 h)** : le WFS BD Forêt a renvoyé une réponse non JSON sur une requête valide ; 12 requêtes identiques ont ensuite toutes réussi. Depuis, **tous les clients JSON (cadastre, BD Forêt, index LiDAR, géocodage) refont un essai** après 0,5 s en cas d'erreur 5xx ou de réponse illisible (`sylva_geodata.http.get_json`) ; les erreurs 4xx ne sont pas réessayées. Si le second essai échoue, l'API renvoie un message clair (502 `source_unavailable`) et l'interface affiche « indisponible ».
+
 Alternative non utilisée : cadastre Etalab, `https://cadastre.data.gouv.fr/bundler/cadastre-etalab/communes/{insee}/geojson/parcelles` (toute la commune, ~0,5 Mo pour Escource). Utile en secours si API Carto tombe ; non implémenté pour l'instant (option la plus simple d'abord).
 
 ## LiDAR HD — index des dalles

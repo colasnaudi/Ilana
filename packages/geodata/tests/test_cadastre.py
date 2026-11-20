@@ -140,3 +140,36 @@ def test_fallback_both_down_raises(settings, recorder):
     )
     with pytest.raises(SourceError, match="secours"):
         client.search("40094", "B", "141")
+
+
+# --- Nouvel essai sur erreur passagère ---
+def test_transient_server_error_is_retried_once(settings, recorder, monkeypatch):
+    import sylva_geodata.http as http_mod
+
+    monkeypatch.setattr(http_mod, "RETRY_DELAY_S", 0)
+    answers = iter(
+        [
+            httpx.Response(502, text="<html>Bad gateway</html>"),
+            httpx.Response(200, json=load_fixture("apicarto_parcelle_40094_0B_0141.json")),
+        ]
+    )
+    transport, calls = recorder(lambda r: next(answers))
+    assert ApiCartoCadastre(settings, transport).search("40094", "B", "141").idu == SAMPLE_IDU
+    assert len(calls) == 2
+
+
+def test_non_json_body_is_retried_then_reported(settings, recorder, monkeypatch):
+    import sylva_geodata.http as http_mod
+
+    monkeypatch.setattr(http_mod, "RETRY_DELAY_S", 0)
+    transport, calls = recorder(lambda r: httpx.Response(200, text="pas du JSON"))
+    with pytest.raises(SourceError):
+        ApiCartoCadastre(settings, transport).search("40094", "B", "141")
+    assert len(calls) == 2
+
+
+def test_client_error_is_not_retried(settings, recorder):
+    transport, calls = recorder(lambda r: httpx.Response(400, text="requête invalide"))
+    with pytest.raises(SourceError):
+        ApiCartoCadastre(settings, transport).search("40094", "B", "141")
+    assert len(calls) == 1

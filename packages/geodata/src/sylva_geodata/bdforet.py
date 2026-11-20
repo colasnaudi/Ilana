@@ -15,7 +15,7 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 from shapely.validation import make_valid
 
-from sylva_geodata.http import SourceError, make_client
+from sylva_geodata.http import SourceError, get_json, make_client
 from sylva_geodata.settings import GeodataSettings
 
 WFS_LAYER = "LANDCOVER.FORESTINVENTORY.V2:formation_vegetale"
@@ -98,9 +98,7 @@ class GeoplateformeBDForet:
                 "STARTINDEX": str(start),
             }
             try:
-                r = self._client.get(self._url, params=params)
-                r.raise_for_status()
-                page = r.json()["features"]
+                page = get_json(self._client, self._url, params)["features"]
             except (httpx.HTTPError, KeyError, ValueError) as exc:
                 raise SourceError(f"BD Forêt V2 (WFS) : {exc}") from exc
             out.extend(page)

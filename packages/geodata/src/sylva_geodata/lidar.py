@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from shapely.geometry import box
 from shapely.geometry.base import BaseGeometry
 
-from sylva_geodata.http import SourceError, make_client
+from sylva_geodata.http import SourceError, get_json, make_client
 from sylva_geodata.settings import GeodataSettings
 
 RasterKind = Literal["mnt", "mns", "mnh"]
@@ -121,9 +121,7 @@ class GeoplateformeLidar:
             "COUNT": "200",
         }
         try:
-            r = self._client.get(self._s.geopf_wfs_url, params=params)
-            r.raise_for_status()
-            feats = r.json()["features"]
+            feats = get_json(self._client, self._s.geopf_wfs_url, params)["features"]
             tiles = {t.name: t for t in (tile_from_properties(f["properties"]) for f in feats)}
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise SourceError(f"Index LiDAR HD (WFS) : {exc}") from exc

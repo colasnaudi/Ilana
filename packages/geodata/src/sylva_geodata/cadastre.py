@@ -13,7 +13,7 @@ import httpx
 from pydantic import BaseModel
 from shapely.geometry import Point, shape
 
-from sylva_geodata.http import SourceError, make_client
+from sylva_geodata.http import SourceError, get_json, make_client
 from sylva_geodata.settings import GeodataSettings
 
 log = logging.getLogger(__name__)
@@ -77,9 +77,8 @@ class ApiCartoCadastre:
 
     def _get(self, params: dict[str, str]) -> list[Parcel]:
         try:
-            r = self._client.get(self._base, params=params)
-            r.raise_for_status()
-            return [_feature_to_parcel(f) for f in r.json().get("features", [])]
+            data = get_json(self._client, self._base, params)
+            return [_feature_to_parcel(f) for f in data.get("features", [])]
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise SourceError(f"API Carto cadastre : {exc}") from exc
 
@@ -118,9 +117,7 @@ class GeoplateformeWfsCadastre:
             **extra,
         }
         try:
-            r = self._client.get(self._url, params=params)
-            r.raise_for_status()
-            return r.json().get("features", [])
+            return get_json(self._client, self._url, params).get("features", [])
         except (httpx.HTTPError, ValueError) as exc:
             raise SourceError(f"WFS cadastre : {exc}") from exc
 
