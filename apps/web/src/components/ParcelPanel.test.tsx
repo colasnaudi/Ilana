@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { treeBuffer, useSession } from "../session";
 import { useStore } from "../store";
 import {
   COVER,
@@ -10,11 +11,13 @@ import {
   mockApi,
   renderWithQuery,
 } from "../test/utils";
+import { EstimationSession } from "./EstimationSession";
 import { ParcelPanel } from "./ParcelPanel";
 import { SearchBox } from "./SearchBox";
 
 beforeEach(() => {
-  useStore.setState({ selection: null, estimationId: null, selectionSeq: 0 });
+  useStore.setState({ selection: null, selectionSeq: 0 });
+  useSession.getState().clear();
   vi.stubGlobal("WebSocket", FakeSocket);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -29,12 +32,33 @@ describe("ParcelPanel", () => {
   it("affiche la parcelle, la BD Forêt et lance l'estimation suivie en direct", async () => {
     const calls = mockApi({
       ...BASE_ROUTES,
-      "/api/estimations": { id: "est-1", run_id: "run-1", status: "queued" },
+      "/api/estimations": {
+        id: "est-1",
+        run_id: "run-1",
+        status: "queued",
+        area_ha: 2.43,
+        geometry_l93: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [376200, 6352400],
+              [376300, 6352400],
+              [376300, 6352500],
+              [376200, 6352400],
+            ],
+          ],
+        },
+      },
     });
     useStore
       .getState()
       .select({ kind: "parcel", parcel: SAMPLE_PARCEL as never, geometry: SAMPLE_GEOMETRY });
-    renderWithQuery(<ParcelPanel />);
+    renderWithQuery(
+      <>
+        <EstimationSession />
+        <ParcelPanel />
+      </>,
+    );
 
     expect(screen.getByRole("heading", { name: "Parcelle B 141" })).toBeInTheDocument();
     expect(screen.getByText("Escource (40094)")).toBeInTheDocument();
@@ -73,6 +97,9 @@ describe("ParcelPanel", () => {
       }),
     );
     expect(screen.getByText("3 arbres")).toBeInTheDocument();
+    // Les arbres vont dans le tampon de la scène 3D, qui devient la vue active.
+    expect(treeBuffer.count).toBe(3);
+    expect(useSession.getState().view).toBe("3d");
     act(() =>
       FakeSocket.last!.emit({
         type: "done",

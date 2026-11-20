@@ -1,9 +1,10 @@
-import { useEstimationStream } from "../hooks/useEstimationStream";
 import { nf, stageLabel } from "../lib/labels";
+import { useSession } from "../session";
 
-/** Suivi d'une estimation. Résultats complets : phase 7 (panneau de résultats). */
-export function EstimationProgress({ id }: { id: string }) {
-  const s = useEstimationStream(id);
+/** Suivi de l'estimation en cours. Résultats complets : phase 7 (panneau de résultats). */
+export function EstimationProgress() {
+  const s = useSession((st) => st.stream);
+  if (!s) return <p className="text-sm text-mousse">Connexion au serveur…</p>;
   const ind = s.result?.indicators;
 
   if (s.status === "error") {

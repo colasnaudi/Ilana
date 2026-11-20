@@ -3,12 +3,14 @@ import { useMemo, useState } from "react";
 import {
   ApiError,
   createEstimation,
+  type EstimationOut,
   fetchLimits,
   fetchSpeciesConfig,
   forestCover,
 } from "../api/client";
 import { areaHa, formatArea } from "../lib/geo";
 import { nf } from "../lib/labels";
+import { useSession } from "../session";
 import { useStore } from "../store";
 import { EstimationProgress } from "./EstimationProgress";
 
@@ -23,8 +25,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function ParcelPanel() {
   const selection = useStore((s) => s.selection);
-  const estimationId = useStore((s) => s.estimationId);
-  const setEstimation = useStore((s) => s.setEstimation);
+  const estimationId = useSession((s) => s.estimation?.id ?? null);
+  const startSession = useSession((s) => s.start);
   const select = useStore((s) => s.select);
 
   const limits = useQuery({ queryKey: ["limits"], queryFn: fetchLimits, staleTime: Infinity });
@@ -126,11 +128,11 @@ export function ParcelPanel() {
           key={selectionSeq}
           suggested={cover.data?.suggested_species ?? null}
           tooLargeLimit={tooLarge ? limits.data!.max_area_ha : null}
-          onStarted={setEstimation}
+          onStarted={startSession}
         />
       )}
 
-      {estimationId && <EstimationProgress id={estimationId} />}
+      {estimationId && <EstimationProgress />}
     </section>
   );
 }
@@ -142,7 +144,7 @@ function EstimateForm({
 }: {
   suggested: string | null;
   tooLargeLimit: number | null;
-  onStarted: (id: string) => void;
+  onStarted: (est: EstimationOut) => void;
 }) {
   const selection = useStore((s) => s.selection)!;
   const species = useQuery({
@@ -167,7 +169,7 @@ function EstimateForm({
           price_factor: 1,
         },
       }),
-    onSuccess: (est) => onStarted(est.id),
+    onSuccess: (est) => onStarted(est),
   });
 
   return (

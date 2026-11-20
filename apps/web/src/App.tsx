@@ -1,12 +1,43 @@
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Disclaimer } from "./components/Disclaimer";
+import { EstimationSession } from "./components/EstimationSession";
 import { DrawingHelp, MapToolbar } from "./components/MapToolbar";
 import { Notice } from "./components/Notice";
 import { ParcelPanel } from "./components/ParcelPanel";
 import { SearchBox } from "./components/SearchBox";
 import { ServiceStatusList } from "./components/ServiceStatusList";
+import { ViewSwitch } from "./components/ViewSwitch";
 import { MapView } from "./map/MapView";
+import type { TerrainGrid } from "./scene/terrainGrid";
+import { useSession } from "./session";
+
+// Three.js et la scène ne sont chargés qu'à la première estimation.
+const Scene3D = lazy(() => import("./scene/Scene3D"));
+
+/** ?demo3d=50000[&perf] : arbres synthétiques pour mesurer la fluidité de la 3D (scene/demo.ts). */
+const DEMO = (() => {
+  const q = new URLSearchParams(window.location.search);
+  const n = Number(q.get("demo3d"));
+  return n > 0 ? { n: Math.min(n, 300_000), perf: q.has("perf") } : null;
+})();
+let demoStarted = false; // StrictMode exécute les effets deux fois en développement
+
+function useDemo(): { terrain: TerrainGrid | null; perf: boolean } {
+  const [terrain, setTerrain] = useState<TerrainGrid | null>(null);
+  useEffect(() => {
+    if (!DEMO || demoStarted) return;
+    demoStarted = true;
+    void import("./scene/demo").then((m) => setTerrain(m.startDemo(DEMO.n)));
+  }, []);
+  return { terrain, perf: DEMO?.perf ?? false };
+}
 
 export default function App() {
+  const hasEstimation = useSession((s) => s.estimation !== null);
+  const view = useSession((s) => s.view);
+  const demo = useDemo();
+  const show3d = hasEstimation && view === "3d";
+
   return (
     <div className="flex h-full flex-col-reverse md:flex-row">
       <aside
@@ -30,14 +61,36 @@ export default function App() {
 
       <main className="relative min-h-0 flex-1">
         <h1 className="sr-only">Sylva, estimation de parcelles forestières</h1>
-        <MapView />
-        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2 md:items-end">
-          <MapToolbar />
+        {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
+        <div className={show3d ? "pointer-events-none invisible" : undefined} aria-hidden={show3d}>
+          <MapView />
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2">
+            <MapToolbar />
+          </div>
+          <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
+            <DrawingHelp />
+            <Notice />
+          </div>
         </div>
-        <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
-          <DrawingHelp />
-          <Notice />
-        </div>
+        {hasEstimation && (
+          <div className={show3d ? "absolute inset-0 z-[5] bg-lichen" : "hidden"}>
+            <Suspense
+              fallback={
+                <p className="absolute inset-0 grid place-items-center text-mousse">
+                  Chargement de la vue 3D…
+                </p>
+              }
+            >
+              <Scene3D perf={demo.perf} terrainOverride={demo.terrain} />
+            </Suspense>
+          </div>
+        )}
+        {hasEstimation && (
+          <div className="pointer-events-none absolute top-3 left-3 z-10">
+            <ViewSwitch />
+          </div>
+        )}
+        <EstimationSession />
       </main>
     </div>
   );

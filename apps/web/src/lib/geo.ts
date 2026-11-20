@@ -102,3 +102,39 @@ export function formatArea(ha: number): string {
   }
   return `${ha.toLocaleString("fr-FR", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} ha`;
 }
+
+/** Point dans un anneau (lancer de rayon). Coordonnées planes quelconques. */
+export function pointInRing(x: number, y: number, ring: ArrayLike<Position>): boolean {
+  let inside = false;
+  const n = ring.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Point dans un polygone ou multipolygone (trous compris). */
+export function pointInArea(x: number, y: number, g: AreaGeometry): boolean {
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  for (const p of polys) {
+    if (!p[0] || !pointInRing(x, y, p[0])) continue;
+    if (p.slice(1).some((hole) => pointInRing(x, y, hole))) continue;
+    return true;
+  }
+  return false;
+}
+
+/** Ajoute des points le long d'un anneau pour qu'aucun segment ne dépasse `step`. */
+export function densifyRing(ring: Position[], step: number): Position[] {
+  const out: Position[] = [];
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [x0, y0] = ring[i]!;
+    const [x1, y1] = ring[i + 1]!;
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let k = 0; k < n; k++) out.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
+  }
+  if (ring.length) out.push(ring[ring.length - 1]!);
+  return out;
+}

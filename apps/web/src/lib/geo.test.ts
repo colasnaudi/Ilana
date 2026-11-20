@@ -87,3 +87,33 @@ describe("formatArea", () => {
     expect(formatArea(0.125).replace(/\s/g, " ")).toBe("1 250 m²");
   });
 });
+
+import { densifyRing, pointInArea } from "./geo";
+
+describe("pointInArea / densifyRing", () => {
+  const sq: Position[] = [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+    [0, 10],
+    [0, 0],
+  ];
+  const hole: Position[] = [
+    [4, 4],
+    [6, 4],
+    [6, 6],
+    [4, 6],
+    [4, 4],
+  ];
+  it("respecte les trous", () => {
+    const g = { type: "Polygon" as const, coordinates: [sq, hole] };
+    expect(pointInArea(2, 2, g)).toBe(true);
+    expect(pointInArea(5, 5, g)).toBe(false);
+    expect(pointInArea(12, 5, g)).toBe(false);
+  });
+  it("densifie un contour", () => {
+    const d = densifyRing(sq, 2.5);
+    expect(d.length).toBe(17);
+    expect(d.at(-1)).toEqual([0, 0]);
+  });
+});

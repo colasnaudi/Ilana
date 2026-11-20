@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { ParcelOut } from "./api/client";
 import type { AreaGeometry, Position } from "./lib/geo";
+import { useSession } from "./session";
 
 export type Basemap = "ortho" | "plan";
 
@@ -18,7 +19,6 @@ type State = {
   draft: Position[];
   /** Demande de recentrage de la carte (incrémentée pour déclencher l'effet). */
   focus: { bbox: [number, number, number, number]; seq: number } | null;
-  estimationId: string | null;
   notice: Notice | null;
 
   setBasemap: (b: Basemap) => void;
@@ -29,7 +29,6 @@ type State = {
   cancelDrawing: () => void;
   finishDrawing: (g: AreaGeometry) => void;
   focusOn: (bbox: [number, number, number, number]) => void;
-  setEstimation: (id: string | null) => void;
   notify: (n: Notice | null) => void;
 };
 
@@ -42,25 +41,30 @@ export const useStore = create<State>((set) => ({
   drawing: false,
   draft: [],
   focus: null,
-  estimationId: null,
   notice: null,
 
   setBasemap: (basemap) => set({ basemap }),
-  select: (selection) =>
-    set((s) => ({ selection, selectionSeq: s.selectionSeq + 1, estimationId: null })),
-  startDrawing: () => set({ drawing: true, draft: [], selection: null, estimationId: null }),
+  // Changer de zone ferme l'estimation en cours (session).
+  select: (selection) => {
+    useSession.getState().clear();
+    set((s) => ({ selection, selectionSeq: s.selectionSeq + 1 }));
+  },
+  startDrawing: () => {
+    useSession.getState().clear();
+    set({ drawing: true, draft: [], selection: null });
+  },
   addPoint: (p) => set((s) => ({ draft: [...s.draft, p] })),
   undoPoint: () => set((s) => ({ draft: s.draft.slice(0, -1) })),
   cancelDrawing: () => set({ drawing: false, draft: [] }),
-  finishDrawing: (geometry) =>
+  finishDrawing: (geometry) => {
+    useSession.getState().clear();
     set((s) => ({
       drawing: false,
       draft: [],
       selection: { kind: "drawn", geometry },
       selectionSeq: s.selectionSeq + 1,
-      estimationId: null,
-    })),
+    }));
+  },
   focusOn: (bbox) => set((s) => ({ focus: { bbox, seq: (s.focus?.seq ?? 0) + 1 } })),
-  setEstimation: (estimationId) => set({ estimationId }),
   notify: (notice) => set({ notice }),
 }));

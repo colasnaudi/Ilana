@@ -34,6 +34,7 @@ export function SearchBox() {
   const [numero, setNumero] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [foundRef, setFoundRef] = useState<string | null>(null);
   const select = useStore((s) => s.select);
   const focusOn = useStore((s) => s.focusOn);
 
@@ -52,6 +53,7 @@ export function SearchBox() {
     try {
       const p = await searchParcel(insee, sec, num);
       select({ kind: "parcel", parcel: p, geometry: p.geometry as AreaGeometry });
+      setFoundRef(text.trim());
       focusOn(bbox(p.geometry as AreaGeometry));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "La recherche a échoué.");
@@ -180,7 +182,7 @@ export function SearchBox() {
           {error}
         </p>
       )}
-      {isRef && !commune && (
+      {isRef && !commune && !busy && foundRef !== query && (
         <p className="text-sm text-mousse">Appuyez sur Entrée pour afficher cette parcelle.</p>
       )}
     </div>

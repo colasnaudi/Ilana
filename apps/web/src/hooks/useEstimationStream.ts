@@ -11,6 +11,8 @@ export type StreamState = {
   stage: string | null;
   pct: number;
   treeCount: number;
+  /** Le MNT est disponible (GET /terrain). */
+  terrainReady: boolean;
   result: EstimationOut | null;
   error: string | null;
 };
@@ -20,6 +22,7 @@ const INITIAL: StreamState = {
   stage: null,
   pct: 0,
   treeCount: 0,
+  terrainReady: false,
   result: null,
   error: null,
 };
@@ -54,6 +57,8 @@ export function useEstimationStream(
       const ev = JSON.parse(msg.data as string) as EstimationEvent;
       if (ev.type === "progress") {
         update(() => ({ status: "running", stage: ev.stage, pct: ev.pct }));
+      } else if (ev.type === "terrain") {
+        update(() => ({ terrainReady: true }));
       } else if (ev.type === "trees") {
         onTreesRef.current?.(ev.batch);
         update((s) => ({ status: "running", treeCount: s.treeCount + ev.batch.id.length }));

@@ -66,6 +66,7 @@ export type TreesBatch = Omit<TreesColumns, "count">;
 /** Événements du WebSocket /ws/estimations/{id} (le WebSocket n'est pas décrit par OpenAPI). */
 export type EstimationEvent =
   | { type: "progress"; stage: string | null; pct: number }
+  | { type: "terrain" }
   | { type: "trees"; batch: TreesBatch }
   | { type: "done"; summary: EstimationOut }
   | { type: "error"; code?: string | null; message: string };
@@ -97,6 +98,7 @@ export const createEstimation = (body: EstimationRequest) =>
   postJson<EstimationOut>("/estimations", body);
 
 export const fetchEstimation = (id: string) => getJson<EstimationOut>(`/estimations/${id}`);
+export const fetchTerrain = (id: string) => getJson<TerrainOut>(`/estimations/${id}/terrain`);
 
 export function estimationSocketUrl(id: string): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
