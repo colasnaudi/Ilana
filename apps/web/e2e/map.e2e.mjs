@@ -64,7 +64,8 @@ await page.waitForTimeout(2500);
 await shot("2-parcelle");
 
 await page.getByRole("button", { name: "Estimer cette parcelle" }).click();
-await page.getByText("Estimation terminée").waitFor({ timeout: 120000 });
+// Fin du traitement : le panneau de résultats s'affiche.
+await page.locator("#value-title").waitFor({ timeout: 120000 });
 // Vue 3D : affichée automatiquement, arbres survolables.
 await page.getByRole("radio", { name: "Vue 3D", checked: true }).waitFor();
 await page.locator("canvas[data-engine]").waitFor();
@@ -87,7 +88,10 @@ if (!card) errors.push("aucune fiche d'arbre au survol de la vue 3D");
 await page.screenshot({ path: `${OUT}/3-vue-3d.png` });
 await page.getByRole("radio", { name: "Carte" }).click();
 await page.waitForTimeout(800);
-console.log("résultat :", (await page.locator("dl").last().innerText()).replace(/\n/g, " | "));
+console.log(
+  "résultat :",
+  await page.locator("#value-title").locator("xpath=following-sibling::p[1]").innerText(),
+);
 
 // Clic sur une parcelle voisine (au nord-est de la sélection)
 const map = page.getByRole("application");
