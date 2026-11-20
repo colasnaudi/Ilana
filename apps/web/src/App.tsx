@@ -8,6 +8,7 @@ import { SearchBox } from "./components/SearchBox";
 import { ServiceStatusList } from "./components/ServiceStatusList";
 import { ViewSwitch } from "./components/ViewSwitch";
 import { MapView } from "./map/MapView";
+import { PrintSummary } from "./results/PrintSummary";
 import type { TerrainGrid } from "./scene/terrainGrid";
 import { useSession } from "./session";
 
@@ -39,59 +40,65 @@ export default function App() {
   const show3d = hasEstimation && view === "3d";
 
   return (
-    <div className="flex h-full flex-col-reverse md:flex-row">
-      <aside
-        aria-label="Parcelle"
-        className="relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-lichen-3 bg-lichen md:max-h-none md:w-[380px] md:shrink-0 md:border-t-0 md:border-r"
-      >
-        <header className="flex items-center gap-2.5 px-5 pt-4 pb-3">
-          <img src="/favicon.svg" alt="" className="size-7" />
-          <span className="text-xl font-semibold tracking-tight">Sylva</span>
-          <span className="ml-auto text-sm text-mousse">Estimer une forêt</span>
-        </header>
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5">
-          <SearchBox />
-          <ParcelPanel />
-        </div>
-        <footer className="space-y-2 border-t border-lichen-3 px-5 py-3">
-          <Disclaimer />
-          <ServiceStatusList />
-        </footer>
-      </aside>
+    <>
+      <div className="app-shell flex h-full flex-col-reverse md:flex-row">
+        <aside
+          aria-label="Parcelle"
+          className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-lichen-3 bg-lichen md:max-h-none md:shrink-0 md:border-t-0 md:border-r ${hasEstimation ? "md:w-[420px]" : "md:w-[380px]"}`}
+        >
+          <header className="flex items-center gap-2.5 px-5 pt-4 pb-3">
+            <img src="/favicon.svg" alt="" className="size-7" />
+            <span className="text-xl font-semibold tracking-tight">Sylva</span>
+            <span className="ml-auto text-sm text-mousse">Estimer une forêt</span>
+          </header>
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5">
+            <SearchBox />
+            <ParcelPanel />
+          </div>
+          <footer className="space-y-2 border-t border-lichen-3 px-5 py-3">
+            <Disclaimer />
+            <ServiceStatusList />
+          </footer>
+        </aside>
 
-      <main className="relative min-h-0 flex-1">
-        <h1 className="sr-only">Sylva, estimation de parcelles forestières</h1>
-        {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
-        <div className={show3d ? "pointer-events-none invisible" : undefined} aria-hidden={show3d}>
-          <MapView />
-          <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2">
-            <MapToolbar />
+        <main className="relative min-h-0 flex-1">
+          <h1 className="sr-only">Sylva, estimation de parcelles forestières</h1>
+          {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
+          <div
+            className={show3d ? "pointer-events-none invisible" : undefined}
+            aria-hidden={show3d}
+          >
+            <MapView />
+            <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2">
+              <MapToolbar />
+            </div>
+            <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
+              <DrawingHelp />
+              <Notice />
+            </div>
           </div>
-          <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
-            <DrawingHelp />
-            <Notice />
-          </div>
-        </div>
-        {hasEstimation && (
-          <div className={show3d ? "absolute inset-0 z-[5] bg-lichen" : "hidden"}>
-            <Suspense
-              fallback={
-                <p className="absolute inset-0 grid place-items-center text-mousse">
-                  Chargement de la vue 3D…
-                </p>
-              }
-            >
-              <Scene3D perf={demo.perf} terrainOverride={demo.terrain} />
-            </Suspense>
-          </div>
-        )}
-        {hasEstimation && (
-          <div className="pointer-events-none absolute top-3 left-3 z-10">
-            <ViewSwitch />
-          </div>
-        )}
-        <EstimationSession />
-      </main>
-    </div>
+          {hasEstimation && (
+            <div className={show3d ? "absolute inset-0 z-[5] bg-lichen" : "hidden"}>
+              <Suspense
+                fallback={
+                  <p className="absolute inset-0 grid place-items-center text-mousse">
+                    Chargement de la vue 3D…
+                  </p>
+                }
+              >
+                <Scene3D perf={demo.perf} terrainOverride={demo.terrain} />
+              </Suspense>
+            </div>
+          )}
+          {hasEstimation && (
+            <div className="pointer-events-none absolute top-3 left-3 z-10">
+              <ViewSwitch />
+            </div>
+          )}
+          <EstimationSession />
+        </main>
+      </div>
+      <PrintSummary />
+    </>
   );
 }

@@ -16,6 +16,8 @@
   --color-resine-2: #f6c66b;
   --color-mousse: #4a6645;
   --color-ecorce: #a63d28;
+  /* Marques de données (barres) : vert de pin validé (clarté, chroma, contraste sur lichen). */
+  --color-pin: #2f7a4f;
   --font-sans:
     "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
@@ -63,4 +65,23 @@ body {
   background: color-mix(in srgb, var(--color-lichen) 85%, transparent);
   border-color: var(--color-ombre);
   color: var(--color-ombre);
+}
+
+/* Impression : seul le résumé est imprimé. */
+.print-summary {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  body {
+    background: white;
+  }
+  #root > .app-shell {
+    display: none !important;
+  }
+  .print-summary {
+    display: block;
+  }
 }

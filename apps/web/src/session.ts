@@ -30,6 +30,8 @@ type Session = {
   addTrees: (b: TreesBatch) => void;
   setStream: (s: StreamState) => void;
   setView: (v: View) => void;
+  setParams: (p: Partial<EstimationParams>) => void;
+  resetParams: () => void;
   setColorMode: (m: ColorMode) => void;
   hover: (i: number | null, pointer?: { x: number; y: number } | null) => void;
   pin: (i: number | null) => void;
@@ -72,6 +74,9 @@ export const useSession = create<Session>((set) => ({
   },
   setStream: (stream) => set({ stream }),
   setView: (view) => set({ view }),
+  setParams: (p) => set((s) => (s.params ? { params: { ...s.params, ...p } } : {})),
+  resetParams: () =>
+    set((s) => (s.estimation ? { params: { ...s.estimation.params } as EstimationParams } : {})),
   setColorMode: (colorMode) => set({ colorMode }),
   hover: (hovered, pointer = null) => set({ hovered, pointer }),
   pin: (pinned) => set({ pinned }),

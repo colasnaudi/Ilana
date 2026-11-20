@@ -1,11 +1,11 @@
 import { nf, stageLabel } from "../lib/labels";
+import { ResultsPanel } from "../results/ResultsPanel";
 import { useSession } from "../session";
 
-/** Suivi de l'estimation en cours. Résultats complets : phase 7 (panneau de résultats). */
+/** Suivi de l'estimation en cours, puis panneau de résultats. */
 export function EstimationProgress() {
   const s = useSession((st) => st.stream);
   if (!s) return <p className="text-sm text-mousse">Connexion au serveur…</p>;
-  const ind = s.result?.indicators;
 
   if (s.status === "error") {
     return (
@@ -15,28 +15,9 @@ export function EstimationProgress() {
     );
   }
 
-  if (s.status === "done" && ind) {
-    return (
-      <div className="space-y-2" aria-live="polite">
-        <p className="text-sm text-mousse">Estimation terminée</p>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <div>
-            <dt className="text-mousse">Arbres</dt>
-            <dd className="tabular text-xl font-semibold">{nf(ind.tree_count)}</dd>
-          </div>
-          <div>
-            <dt className="text-mousse">Volume sur pied</dt>
-            <dd className="tabular text-xl font-semibold">{nf(ind.volume_m3)} m³</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="text-mousse">Valeur indicative</dt>
-            <dd className="tabular text-xl font-semibold">
-              {nf(ind.value.low, 0)} à {nf(ind.value.high, 0)} €
-            </dd>
-          </div>
-        </dl>
-      </div>
-    );
+  if (s.status === "done") {
+    // Indicateurs recalculés côté client (modèle TS), qui suivent les réglages en direct.
+    return <ResultsPanel />;
   }
 
   return (
