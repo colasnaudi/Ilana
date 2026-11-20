@@ -1,0 +1,174 @@
+# Paramètres d'estimation par essence — lus par le worker (Python), l'API et le front (TypeScript).
+#
+# ⚠ TOUS LES COEFFICIENTS CI-DESSOUS SONT DES VALEURS DE DÉPART « À CALIBRER ».
+# Aucun n'a été ajusté sur des mesures de terrain pour Sylva. Quand une source existe, elle est citée ;
+# sinon la valeur est marquée « placeholder » et ne doit être lue que comme un ordre de grandeur.
+#
+# Modèles (identiques en Python et en TypeScript) :
+#   diamètre à 1,30 m (cm) :
+#     power  : d = a · h^b · c_h^c          (h = hauteur m, c_h = diamètre de houppier m)
+#     linear : d = a + b·h + c·c_h
+#   volume par arbre (m³) :
+#     form_factor : v = f · (π/4) · (d/100)² · h
+#   classe de fertilité (si l'âge est saisi) :
+#     H0(âge) = SI · [(1 − e^(−k·âge)) / (1 − e^(−k·âge_ref))]^p   (Chapman-Richards normalisée)
+#     SI estimé = H0 mesurée / rapport à l'âge saisi → classe dont le SI est le plus proche.
+#   accroissement : valeur de la table pour la classe (m³/ha/an) ; sans âge, classe par défaut.
+#   prix : €/m³ sur pied par catégorie de diamètre [d_min, d_max[, fourchette basse/centrale/haute.
+
+version: 1
+calibration_status: a_calibrer
+price_unit: "€/m³ sur pied"
+price_reference: >-
+  Placeholder. Ordres de grandeur à vérifier chaque année avec l'indicateur des prix des bois sur
+  pied (ONF / FNCOFOR / CNPF, « Indicateur des ventes de bois sur pied ») et les ventes locales.
+
+# Correspondance BD Forêt V2 → essence Sylva : valeurs du champ « essence » relevées le 20/11/2026
+# sur 4 régions (Landes, Bourgogne, Massif central, Centre). « Mixte », « NC », « NR » : pas de
+# correspondance, l'utilisateur choisit (essence par défaut proposée).
+species:
+  pin_maritime:
+    label: Pin maritime
+    group: resineux
+    bdforet_essences: ["Pin maritime"]
+    dbh: { form: power, a: 0.8, b: 1.0, c: 0.5 }          # placeholder, à calibrer (cohérent avec ~27 cm à 16 m / houppier 4,3 m)
+    volume: { method: form_factor, f: 0.45 }              # placeholder (coefficient de forme tige courant des résineux 0,4-0,5)
+    production:                                           # placeholder, inspiré de la logique des tables Landes (classes de fertilité par H0 à 40 ans)
+      reference_age: 40
+      curve: { k: 0.04, p: 1.3 }
+      classes:
+        - { code: 1, label: "Classe 1 (très fertile)", site_index: 27, increment_m3_ha_yr: 14 }
+        - { code: 2, label: "Classe 2", site_index: 24, increment_m3_ha_yr: 11 }
+        - { code: 3, label: "Classe 3", site_index: 21, increment_m3_ha_yr: 8 }
+        - { code: 4, label: "Classe 4 (peu fertile)", site_index: 18, increment_m3_ha_yr: 5 }
+      default_class: 2
+    price_categories:                                     # placeholder, à calibrer
+      - { code: BI, label: "Bois d'industrie", dbh_min: 0, dbh_max: 20, price: { low: 8, central: 13, high: 18 } }
+      - { code: PBO, label: "Petit bois d'œuvre", dbh_min: 20, dbh_max: 30, price: { low: 20, central: 28, high: 35 } }
+      - { code: BM, label: "Bois moyen", dbh_min: 30, dbh_max: 40, price: { low: 30, central: 38, high: 48 } }
+      - { code: GB, label: "Gros bois", dbh_min: 40, dbh_max: 999, price: { low: 35, central: 45, high: 55 } }
+
+  pin_sylvestre:
+    label: Pin sylvestre
+    group: resineux
+    bdforet_essences: ["Pin sylvestre"]
+    dbh: { form: power, a: 0.75, b: 1.0, c: 0.5 }         # placeholder
+    volume: { method: form_factor, f: 0.45 }              # placeholder
+    production:
+      reference_age: 50
+      curve: { k: 0.035, p: 1.3 }
+      classes:
+        - { code: 1, label: "Classe 1", site_index: 24, increment_m3_ha_yr: 10 }
+        - { code: 2, label: "Classe 2", site_index: 20, increment_m3_ha_yr: 7 }
+        - { code: 3, label: "Classe 3", site_index: 16, increment_m3_ha_yr: 4 }
+      default_class: 2
+    price_categories:                                     # placeholder
+      - { code: BI, label: "Bois d'industrie", dbh_min: 0, dbh_max: 20, price: { low: 6, central: 11, high: 16 } }
+      - { code: PBO, label: "Petit bois d'œuvre", dbh_min: 20, dbh_max: 35, price: { low: 18, central: 25, high: 32 } }
+      - { code: BO, label: "Bois d'œuvre", dbh_min: 35, dbh_max: 999, price: { low: 28, central: 38, high: 48 } }
+
+  douglas:
+    label: Douglas
+    group: resineux
+    bdforet_essences: ["Douglas"]
+    dbh: { form: power, a: 0.7, b: 1.0, c: 0.5 }          # placeholder
+    volume: { method: form_factor, f: 0.47 }              # placeholder
+    production:
+      reference_age: 50
+      curve: { k: 0.03, p: 1.2 }
+      classes:
+        - { code: 1, label: "Classe 1", site_index: 40, increment_m3_ha_yr: 22 }
+        - { code: 2, label: "Classe 2", site_index: 34, increment_m3_ha_yr: 16 }
+        - { code: 3, label: "Classe 3", site_index: 28, increment_m3_ha_yr: 11 }
+      default_class: 2
+    price_categories:                                     # placeholder
+      - { code: BI, label: "Bois d'industrie", dbh_min: 0, dbh_max: 25, price: { low: 10, central: 18, high: 25 } }
+      - { code: PBO, label: "Petit bois d'œuvre", dbh_min: 25, dbh_max: 40, price: { low: 40, central: 55, high: 70 } }
+      - { code: BO, label: "Bois d'œuvre", dbh_min: 40, dbh_max: 999, price: { low: 55, central: 75, high: 95 } }
+
+  resineux_autres:
+    label: Autres résineux
+    group: resineux
+    bdforet_essences: ["Conifères", "Pins mélangés", "Mélèze", "Sapin, épicéa", "Pin laricio, pin noir", "Pin d'Alep", "Pin à crochets, pin cembro", "Pin autre"]
+    dbh: { form: power, a: 0.75, b: 1.0, c: 0.5 }         # placeholder
+    volume: { method: form_factor, f: 0.45 }              # placeholder
+    production:
+      reference_age: 50
+      curve: { k: 0.035, p: 1.3 }
+      classes:
+        - { code: 1, label: "Classe 1", site_index: 30, increment_m3_ha_yr: 14 }
+        - { code: 2, label: "Classe 2", site_index: 24, increment_m3_ha_yr: 9 }
+        - { code: 3, label: "Classe 3", site_index: 18, increment_m3_ha_yr: 5 }
+      default_class: 2
+    price_categories:                                     # placeholder
+      - { code: BI, label: "Bois d'industrie", dbh_min: 0, dbh_max: 20, price: { low: 6, central: 12, high: 18 } }
+      - { code: PBO, label: "Petit bois d'œuvre", dbh_min: 20, dbh_max: 35, price: { low: 20, central: 30, high: 40 } }
+      - { code: BO, label: "Bois d'œuvre", dbh_min: 35, dbh_max: 999, price: { low: 30, central: 45, high: 60 } }
+
+  chene:
+    label: Chêne
+    group: feuillus
+    bdforet_essences: ["Chênes décidus", "Chênes sempervirents"]
+    dbh: { form: power, a: 1.1, b: 0.8, c: 0.7 }          # placeholder ; le houppier pèse davantage chez les feuillus
+    volume: { method: form_factor, f: 0.42 }              # placeholder (volume bois fort tige)
+    production:
+      reference_age: 100
+      curve: { k: 0.025, p: 1.1 }
+      classes:
+        - { code: 1, label: "Classe 1", site_index: 30, increment_m3_ha_yr: 7 }
+        - { code: 2, label: "Classe 2", site_index: 25, increment_m3_ha_yr: 5 }
+        - { code: 3, label: "Classe 3", site_index: 20, increment_m3_ha_yr: 3 }
+      default_class: 2
+    price_categories:                                     # placeholder ; la qualité (non mesurable par LiDAR) fait varier les prix d'un facteur > 5
+      - { code: BCH, label: "Bois de chauffage / industrie", dbh_min: 0, dbh_max: 30, price: { low: 5, central: 12, high: 20 } }
+      - { code: BM, label: "Bois moyen", dbh_min: 30, dbh_max: 50, price: { low: 30, central: 70, high: 150 } }
+      - { code: GB, label: "Gros bois", dbh_min: 50, dbh_max: 999, price: { low: 60, central: 150, high: 350 } }
+
+  hetre:
+    label: Hêtre
+    group: feuillus
+    bdforet_essences: ["Hêtre"]
+    dbh: { form: power, a: 1.0, b: 0.8, c: 0.7 }          # placeholder
+    volume: { method: form_factor, f: 0.45 }              # placeholder
+    production:
+      reference_age: 100
+      curve: { k: 0.025, p: 1.1 }
+      classes:
+        - { code: 1, label: "Classe 1", site_index: 34, increment_m3_ha_yr: 9 }
+        - { code: 2, label: "Classe 2", site_index: 28, increment_m3_ha_yr: 6 }
+        - { code: 3, label: "Classe 3", site_index: 22, increment_m3_ha_yr: 4 }
+      default_class: 2
+    price_categories:                                     # placeholder
+      - { code: BCH, label: "Bois de chauffage / industrie", dbh_min: 0, dbh_max: 35, price: { low: 8, central: 15, high: 22 } }
+      - { code: BO, label: "Bois d'œuvre", dbh_min: 35, dbh_max: 999, price: { low: 25, central: 45, high: 80 } }
+
+  feuillus_autres:
+    label: Autres feuillus
+    group: feuillus
+    bdforet_essences: ["Feuillus", "Châtaignier", "Robinier", "Peuplier"]
+    dbh: { form: power, a: 1.0, b: 0.8, c: 0.7 }          # placeholder
+    volume: { method: form_factor, f: 0.42 }              # placeholder
+    production:
+      reference_age: 60
+      curve: { k: 0.03, p: 1.1 }
+      classes:
+        - { code: 1, label: "Classe 1", site_index: 26, increment_m3_ha_yr: 8 }
+        - { code: 2, label: "Classe 2", site_index: 21, increment_m3_ha_yr: 5 }
+        - { code: 3, label: "Classe 3", site_index: 16, increment_m3_ha_yr: 3 }
+      default_class: 2
+    price_categories:                                     # placeholder
+      - { code: BCH, label: "Bois de chauffage / industrie", dbh_min: 0, dbh_max: 30, price: { low: 5, central: 10, high: 18 } }
+      - { code: BO, label: "Bois d'œuvre", dbh_min: 30, dbh_max: 999, price: { low: 15, central: 35, high: 70 } }
+
+default_species: pin_maritime
+
+# Indicateur de confiance : score de départ 3, pénalités ci-dessous ; ≥ 3 élevée, 2 moyenne, ≤ 1 faible.
+confidence:
+  start: 3
+  feuillus_penalty: 2              # houppiers jointifs, cimes peu marquées : détection et diamètre moins fiables
+  dense_stems_per_ha: 1000         # au-delà, des cimes fusionnent (rappel ≤ 67 % sur MNH synthétique à 3,5 m)
+  dense_penalty: 1
+  height_cv_multistorey: 0.30      # coefficient de variation des hauteurs au-delà duquel on suspecte plusieurs étages
+  multistorey_penalty: 1
+  min_trees: 30                    # trop peu d'arbres pour des indicateurs stables
+  few_trees_penalty: 1
