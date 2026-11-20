@@ -313,7 +313,7 @@ export interface components {
              * @default cloud
              * @enum {string}
              */
-            source: "cloud" | "raster";
+            source?: "cloud" | "raster";
         };
         /** EstimationOut */
         EstimationOut: {
@@ -381,12 +381,12 @@ export interface components {
              * Harvest Rate
              * @default 0
              */
-            harvest_rate: number;
+            harvest_rate?: number;
             /**
              * Price Factor
              * @default 1
              */
-            price_factor: number;
+            price_factor?: number;
             /** Price Overrides */
             price_overrides?: {
                 [key: string]: components["schemas"]["PriceRange"];
@@ -675,7 +675,7 @@ export interface components {
              * Bdforet Essences
              * @default []
              */
-            bdforet_essences: string[];
+            bdforet_essences?: string[];
             dbh: components["schemas"]["DbhModel"];
             volume: components["schemas"]["VolumeModel"];
             production: components["schemas"]["Production"];
@@ -730,7 +730,7 @@ export interface components {
              * @default float32-le-base64
              * @constant
              */
-            encoding: "float32-le-base64";
+            encoding?: "float32-le-base64";
             /**
              * Z
              * @description Altitudes, float32 petit-boutiste, ligne 0 au nord, en base64

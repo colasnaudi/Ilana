@@ -1,0 +1,66 @@
+import { create } from "zustand";
+import type { ParcelOut } from "./api/client";
+import type { AreaGeometry, Position } from "./lib/geo";
+
+export type Basemap = "ortho" | "plan";
+
+/** Zone choisie : une parcelle cadastrale, ou un polygone dessiné à la main. */
+export type Selection =
+  | { kind: "parcel"; parcel: ParcelOut; geometry: AreaGeometry }
+  | { kind: "drawn"; geometry: AreaGeometry };
+
+type State = {
+  basemap: Basemap;
+  selection: Selection | null;
+  /** Incrémenté à chaque nouvelle sélection (réinitialise les formulaires liés). */
+  selectionSeq: number;
+  drawing: boolean;
+  draft: Position[];
+  /** Demande de recentrage de la carte (incrémentée pour déclencher l'effet). */
+  focus: { bbox: [number, number, number, number]; seq: number } | null;
+  estimationId: string | null;
+  notice: Notice | null;
+
+  setBasemap: (b: Basemap) => void;
+  select: (s: Selection | null) => void;
+  startDrawing: () => void;
+  addPoint: (p: Position) => void;
+  undoPoint: () => void;
+  cancelDrawing: () => void;
+  finishDrawing: (g: AreaGeometry) => void;
+  focusOn: (bbox: [number, number, number, number]) => void;
+  setEstimation: (id: string | null) => void;
+  notify: (n: Notice | null) => void;
+};
+
+export type Notice = { tone: "info" | "error"; text: string };
+
+export const useStore = create<State>((set) => ({
+  basemap: "ortho",
+  selection: null,
+  selectionSeq: 0,
+  drawing: false,
+  draft: [],
+  focus: null,
+  estimationId: null,
+  notice: null,
+
+  setBasemap: (basemap) => set({ basemap }),
+  select: (selection) =>
+    set((s) => ({ selection, selectionSeq: s.selectionSeq + 1, estimationId: null })),
+  startDrawing: () => set({ drawing: true, draft: [], selection: null, estimationId: null }),
+  addPoint: (p) => set((s) => ({ draft: [...s.draft, p] })),
+  undoPoint: () => set((s) => ({ draft: s.draft.slice(0, -1) })),
+  cancelDrawing: () => set({ drawing: false, draft: [] }),
+  finishDrawing: (geometry) =>
+    set((s) => ({
+      drawing: false,
+      draft: [],
+      selection: { kind: "drawn", geometry },
+      selectionSeq: s.selectionSeq + 1,
+      estimationId: null,
+    })),
+  focusOn: (bbox) => set((s) => ({ focus: { bbox, seq: (s.focus?.seq ?? 0) + 1 } })),
+  setEstimation: (estimationId) => set({ estimationId }),
+  notify: (notice) => set({ notice }),
+}));
