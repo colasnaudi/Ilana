@@ -82,9 +82,9 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Export OpenAPI + génération des types TS
 
 ### Phase 5 — Carte 2D
-- [ ] MapLibre : ortho, plan, cadastre en surimpression
-- [ ] Recherche par référence cadastrale / adresse, clic, dessin de polygone
-- [ ] Panneau parcelle : surface, essence BD Forêt modifiable, bouton « Estimer »
+- [x] MapLibre : ortho, plan, cadastre en surimpression
+- [x] Recherche par référence cadastrale / adresse, clic, dessin de polygone
+- [x] Panneau parcelle : surface, essence BD Forêt modifiable, bouton « Estimer »
 
 ### Phase 6 — Scène 3D
 - [ ] Terrain depuis le MNT, contour drapé
@@ -163,3 +163,18 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **OpenAPI → TypeScript** : `python -m api.export_openapi` puis `pnpm --filter web gen:api` (openapi-typescript) ; la CI vérifie que les fichiers générés et les cas de parité sont à jour. Les événements WebSocket (hors OpenAPI) sont typés à la main dans `apps/web/src/api/client.ts`.
 - **Vérifié en réel dans Docker** (réseau, via le proxy Vite) : parcelle d'Escource, téléchargement de la dalle IGN (≈ 43 s), pipeline (≈ 6 s), 3 lots / 1 103 arbres uniques reçus ; seconde demande servie par le cache instantanément.
 - À améliorer (phase 8) : progression du téléchargement (aujourd'hui une seule étape de 43 s) ; lecture COPC partielle au lieu de la dalle entière.
+
+### Phase 5 — Carte 2D (terminée)
+- **Direction visuelle revue** : le socle de la phase 0 (fond crème, titre à empattements, accent vert) relevait du cliché. La carte est le produit ; l'interface s'efface autour. Palette prise dans la forêt landaise : ombre du pin `#14251c`, lichen `#e9eee6` (panneaux, froid), **résine `#f0a92b` comme unique accent** (parcelle choisie, action principale, choisie parce qu'elle tranche sur la photo aérienne verte), mousse, écorce pour les erreurs. Une seule famille, Atkinson Hyperlegible Next (lisibilité pour un public non technicien), auto-hébergée via fontsource (aucun appel à Google Fonts). Chiffres tabulaires pour les surfaces.
+- **Élément fort unique** : tout ce qui est hors de la zone choisie est assombri (masque inversé), la parcelle ressort sur n'importe quel fond. Le cadastre IGN, orange vif dans ses deux styles, est désaturé côté MapLibre pour ne pas concurrencer la résine.
+- **Mise en page** : carte plein écran, panneau de 380 px à gauche sur ordinateur, panneau bas sur tablette et mobile (la carte reste au-dessus).
+- **Sélection** : recherche commune/adresse (géocodage Géoplateforme via l'API) puis section + numéro ; ou référence saisie directement (« 40094 B 141 » ou identifiant à 14 caractères) ; ou clic sur la carte (à partir du zoom 14, sinon message) ; ou **dessin** maison (clic par sommet, fermeture par clic sur le premier point / double-clic / Entrée, Retour arrière, Échap, refus des contours qui se croisent). Pas de dépendance de dessin : quelques dizaines de lignes suffisent.
+- **Panneau parcelle** : surface géométrique (calcul sphérique côté client, < 0,5 % d'écart avec le Lambert-93, vérifié sur l'échantillon) et surface cadastrale, peuplement et composition BD Forêt, alerte « zone surtout non boisée », essence pré-remplie par la BD Forêt (modifiable), âge facultatif, refus au-delà de la limite de surface, bouton « Estimer cette parcelle ». Suivi de l'estimation par WebSocket (étape en français, barre, nombre d'arbres), puis résumé (arbres, volume, fourchette de valeur) en attendant la phase 7.
+- **Cadastre de secours** : API Carto a renvoyé une erreur 500 pendant les essais. Ajout d'un secours automatique et journalisé sur le WFS Géoplateforme (mêmes attributs), et messages d'indisponibilité en langage clair (le détail technique reste dans les journaux). Documenté dans `docs/data-sources.md`.
+- **Bugs trouvés au navigateur, invisibles dans les tests unitaires** :
+  1. carte de 0 px de haut : la feuille de style MapLibre impose `position: relative` à l'élément de la carte et annulait `absolute inset-0` → conteneur positionné séparé ;
+  2. web worker MapLibre 6 introuvable après pré-empaquetage Vite → `setWorkerUrl` avec l'URL `?url` du fichier worker ;
+  3. sélection parfois non dessinée : `isStyleLoaded()` vaut `false` pendant le chargement de tuiles et l'événement `load` ne revient pas → test sur l'existence des sources.
+- **Vérification navigateur** : `pnpm --filter web e2e` pilote le Chrome installé via playwright-core (aucun navigateur téléchargé) sur la pile Docker : recherche, estimation (1 103 arbres), clic sur une parcelle voisine, dessin, captures bureau / tablette / mobile, échec si erreur console. Hors CI (réseau et Chrome requis). L'extension Chrome de l'environnement ne répondait pas.
+- Tests composants (Testing Library + happy-dom, carte simulée) : parcours recherche → parcelle → BD Forêt → estimation → WebSocket simulé, erreurs serveur, zone trop grande, zone non boisée.
+- À traiter plus tard : paquet JS de plus de 500 ko (MapLibre ; Three.js s'y ajoutera) → découpage en phase 8.
