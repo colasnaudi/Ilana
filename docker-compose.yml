@@ -1,0 +1,79 @@
+# Démarrage : docker compose up --build   →   http://localhost:5173
+# Toutes les variables ont une valeur par défaut ; un fichier .env (voir .env.example) peut les surcharger.
+
+x-python-env: &python-env
+  DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://sylva:sylva@db:5432/sylva}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  SYLVA_CACHE_DIR: /cache
+  SYLVA_OFFLINE: ${SYLVA_OFFLINE:-0}
+
+services:
+  db:
+    image: imresamu/postgis:17-3.5
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sylva}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sylva}
+      POSTGRES_DB: ${POSTGRES_DB:-sylva}
+    volumes:
+      - sylva-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment: *python-env
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/apps/api/src", "--reload-dir", "/app/packages/core/src"]
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - ./packages/core/src:/app/packages/core/src
+      - sylva-cache:/cache
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: { context: ., dockerfile: apps/worker/Dockerfile }
+    environment: *python-env
+    volumes:
+      - ./apps/worker/src:/app/apps/worker/src
+      - ./apps/worker/config:/app/apps/worker/config
+      - ./packages/core/src:/app/packages/core/src
+      - ./data/samples:/app/data/samples:ro
+      - sylva-cache:/cache
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+    volumes:
+      - ./apps/web/src:/repo/apps/web/src
+      - ./apps/web/public:/repo/apps/web/public
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    depends_on:
+      api: { condition: service_started }
+
+volumes:
+  sylva-db:
+  sylva-cache:
