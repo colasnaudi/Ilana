@@ -7,8 +7,10 @@ import {
   FakeSocket,
   SAMPLE_GEOMETRY,
   SAMPLE_PARCEL,
+  ESTIMATION,
   SPECIES,
   mockApi,
+  treesBatch,
   renderWithQuery,
 } from "../test/utils";
 import { EstimationSession } from "./EstimationSession";
@@ -32,23 +34,7 @@ describe("ParcelPanel", () => {
   it("affiche la parcelle, la BD Forêt et lance l'estimation suivie en direct", async () => {
     const calls = mockApi({
       ...BASE_ROUTES,
-      "/api/estimations": {
-        id: "est-1",
-        run_id: "run-1",
-        status: "queued",
-        area_ha: 2.43,
-        geometry_l93: {
-          type: "Polygon",
-          coordinates: [
-            [
-              [376200, 6352400],
-              [376300, 6352400],
-              [376300, 6352500],
-              [376200, 6352400],
-            ],
-          ],
-        },
-      },
+      "/api/estimations": ESTIMATION,
     });
     useStore
       .getState()
@@ -81,39 +67,20 @@ describe("ParcelPanel", () => {
 
     act(() => FakeSocket.last!.emit({ type: "progress", stage: "detection", pct: 40 }));
     expect(screen.getByText("Repérage des arbres")).toBeInTheDocument();
-    act(() =>
-      FakeSocket.last!.emit({
-        type: "trees",
-        batch: {
-          id: [0, 1, 2],
-          x: [],
-          y: [],
-          z_ground: [],
-          height: [],
-          crown_area_m2: [],
-          crown_diameter_m: [],
-          regen: [],
-        },
-      }),
-    );
+    act(() => FakeSocket.last!.emit({ type: "trees", batch: treesBatch(3) }));
     expect(screen.getByText("3 arbres")).toBeInTheDocument();
     // Les arbres vont dans le tampon de la scène 3D, qui devient la vue active.
     expect(treeBuffer.count).toBe(3);
     expect(useSession.getState().view).toBe("3d");
-    act(() =>
-      FakeSocket.last!.emit({
-        type: "done",
-        summary: {
-          indicators: {
-            tree_count: 1102,
-            volume_m3: 474.6,
-            value: { low: 11477, central: 15262, high: 19177 },
-          },
-        },
-      }),
-    );
-    expect(screen.getByText("Estimation terminée")).toBeInTheDocument();
-    expect(screen.getByText(/11\s477 à 19\s177 €/)).toBeInTheDocument();
+    act(() => FakeSocket.last!.emit({ type: "done", summary: ESTIMATION }));
+    // Panneau de résultats calculé côté client (modèle TS, vraie config des essences).
+    expect(await screen.findByText("Valeur indicative du bois sur pied")).toBeInTheDocument();
+    // 3 arbres seulement : pénalité « peu d'arbres » (score 3 − 1 = 2) → confiance moyenne.
+    // L'icône est décorative : le nom accessible est le texte seul.
+    expect(screen.getByRole("heading", { name: "Confiance moyenne" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Peu d'arbres détectés : indicateurs peu stables."),
+    ).toBeInTheDocument();
   });
 
   it("refuse une zone trop grande", async () => {
