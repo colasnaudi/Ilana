@@ -47,7 +47,8 @@ CLI du worker :
 
 ```bash
 uv run python -m worker.cli ping
-uv run python -m worker.cli process --parcel parcelle.geojson --out sortie/   # phase 2
+uv run python -m worker.cli process --parcel 40094:B:141 --out sortie/ --offline   # échantillon hors ligne
+uv run python -m worker.cli process --parcel parcelle.geojson --out sortie/ --source raster
 ```
 
 ## Organisation
