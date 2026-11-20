@@ -7,6 +7,7 @@ members = [
     "sylva",
     "sylva-api",
     "sylva-core",
+    "sylva-geodata",
     "sylva-worker",
 ]
 
@@ -763,6 +764,7 @@ dependencies = [
     { name = "rq" },
     { name = "sqlalchemy" },
     { name = "sylva-core" },
+    { name = "sylva-geodata" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -776,6 +778,7 @@ requires-dist = [
     { name = "rq", specifier = ">=2.0" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "sylva-core", editable = "packages/core" },
+    { name = "sylva-geodata", editable = "packages/geodata" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
 ]
 
@@ -789,6 +792,27 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = ">=2.9" }]
+
+[[package]]
+name = "sylva-geodata"
+version = "0.1.0"
+source = { editable = "packages/geodata" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pyproj" },
+    { name = "shapely" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "pydantic-settings", specifier = ">=2.6" },
+    { name = "pyproj", specifier = ">=3.7" },
+    { name = "shapely", specifier = ">=2.0" },
+]
 
 [[package]]
 name = "sylva-worker"
@@ -811,6 +835,7 @@ dependencies = [
     { name = "shapely" },
     { name = "sqlalchemy" },
     { name = "sylva-core" },
+    { name = "sylva-geodata" },
 ]
 
 [package.metadata]
@@ -831,6 +856,7 @@ requires-dist = [
     { name = "shapely", specifier = ">=2.0" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "sylva-core", editable = "packages/core" },
+    { name = "sylva-geodata", editable = "packages/geodata" },
 ]
 
 [[package]]
