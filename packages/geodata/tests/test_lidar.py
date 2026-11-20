@@ -71,6 +71,7 @@ def test_laz_download_incomplete_is_rejected(settings, recorder):
     with pytest.raises((SourceError, httpx.HTTPError)):
         GeoplateformeLidar(settings, transport).laz_path(_tile())
     assert not (settings.cache_dir / "lidar" / "LHD_TEST.copc.laz").exists()
+    assert not list((settings.cache_dir / "lidar").glob("*.part"))  # pas de reliquat
 
 
 def test_raster_service_exception_raises(settings, recorder):
@@ -101,3 +102,17 @@ def test_offline_lidar_serves_sample():
     assert src.laz_path(tiles[0]).exists()
     assert src.raster_paths("mnh", inside.bounds)[0].parent.name == SAMPLE_IDU
     assert src.tiles_for(box(0, 0, 10, 10)) == []
+
+
+def test_laz_download_reports_progress_and_cleans_temp(settings, recorder):
+    payload = b"x" * (3 << 20)  # 3 Mo → plusieurs morceaux de 1 Mo
+    transport, _ = recorder(
+        lambda r: httpx.Response(
+            200, content=payload, headers={"content-length": str(len(payload))}
+        )
+    )
+    seen: list[float] = []
+    p = GeoplateformeLidar(settings, transport).laz_path(_tile(), progress=seen.append)
+    assert p.stat().st_size == len(payload)
+    assert seen and seen[-1] == 1.0 and seen == sorted(seen)
+    assert not list(p.parent.glob("*.part"))

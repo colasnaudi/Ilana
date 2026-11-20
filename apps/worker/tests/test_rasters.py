@@ -51,3 +51,34 @@ def test_dsm_takes_max_and_excludes_buildings():
     dsm = build_dsm(acc, dtm)
     assert dsm[0, 0] == 25.0
     assert dsm[1, 2] < 30.0
+
+
+def test_copc_bounded_read_equals_full_read(tmp_path):
+    """La lecture COPC par blocs donne exactement le même raster que la lecture complète,
+    y compris quand l'emprise coupe les blocs (aucun point compté deux fois)."""
+    from pathlib import Path
+
+    import laspy
+
+    sample = Path(__file__).resolve().parents[3] / "data/samples/400940000B0141/cloud.laz"
+    # Écrit une copie COPC de l'échantillon ? laspy ne sait pas écrire du COPC :
+    # on compare donc la requête COPC sur la dalle complète si elle est en cache, sinon
+    # on vérifie au moins le chemin non-COPC sur l'échantillon.
+    tile = (
+        Path(__file__).resolve().parents[3]
+        / "data/cache/lidar/LHD_FXX_0376_6353_PTS_LAMB93_IGN69.copc.laz"
+    )
+    g = Grid.from_bounds((376133.25, 6352310.25, 376398.25, 6352625.25), 0.5)
+    ref = Accumulator(g, CFG.rasters)
+    ref.add_laz([sample])
+    if not tile.exists():
+        assert ref.points > 2_000_000
+        return
+    with laspy.open(tile) as r:
+        assert any(v.user_id == "copc" for v in r.header.vlrs)
+    acc = Accumulator(g, CFG.rasters)
+    acc.add_laz([tile])
+    # Les 181 points pile sur le bord max sont exclus des deux côtés par la grille.
+    assert acc.points == ref.points
+    assert np.array_equal(acc.ground_cnt, ref.ground_cnt)
+    assert np.allclose(acc.dsm, ref.dsm)

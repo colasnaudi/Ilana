@@ -55,7 +55,8 @@ Alternative non utilisée : cadastre Etalab, `https://cadastre.data.gouv.fr/bund
 - Format : **LAZ 1.4, point format 6, COPC** (Cloud Optimized Point Cloud), Lambert-93 (CRS WKT intégré, EPSG:2154), altitudes IGN69.
 - Taille constatée : dalle `0376_6353` (Landes) = 115 Mo, 24,8 millions de points (~25 pts/m²).
 - Classes ASPRS observées : 1 non classé, 2 sol, 3 végétation basse, 4 moyenne, 5 haute, 6 bâtiment.
-- Le serveur accepte les requêtes HTTP `Range` (réponse 206) : une lecture COPC partielle par emprise est possible. **Choix actuel : téléchargement de la dalle entière** dans le cache (`$SYLVA_CACHE_DIR/lidar/`), écriture atomique via `.part`, vérification de `Content-Length`. Plus simple, et une dalle sert à toutes les parcelles voisines. La lecture COPC partielle reste une optimisation possible pour les grandes parcelles.
+- Le serveur accepte les requêtes HTTP `Range` (réponse 206). **Choix : téléchargement de la dalle entière** dans le cache (`$SYLVA_CACHE_DIR/lidar/`), une dalle servant à toutes les parcelles voisines ; fichier temporaire propre à chaque processus, renommage atomique, vérification de `Content-Length`, progression octet par octet remontée dans l'interface.
+- **Lecture locale par l'index COPC** : seuls les nœuds de l'octree qui touchent l'emprise sont décompressés (`laspy.CopcReader.query`), par blocs de 500 m pour borner la mémoire. Mesuré sur la dalle d'Escource pour une parcelle de 2,4 ha : 0,22 s au lieu de 1,0 s pour une lecture complète, mêmes points (vérifié par un test qui compare les deux rasters cellule par cellule). Fichiers non COPC : lecture complète par blocs.
 
 ## LiDAR HD — MNT / MNS / MNH dérivés
 

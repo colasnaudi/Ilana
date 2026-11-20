@@ -145,7 +145,7 @@ def run_pipeline(
     grid = Grid.from_bounds(snap_bounds(buffered.bounds), res)
     tiles = lidar.tiles_for(buffered)
     if not tiles:
-        raise NoLidarCoverageError("Pas de couverture LiDAR HD disponible sur cette parcelle.")
+        raise NoLidarCoverageError("Pas de couverture LiDAR HD disponible sur cette zone.")
     _progress(emit, "emprise", 100)
     lap("emprise")
 
@@ -155,7 +155,15 @@ def run_pipeline(
         paths = []
         for i, t in enumerate(tiles):
             _progress(emit, "telechargement", 100 * i / len(tiles))
-            paths.append(lidar.laz_path(t))
+            last = [-1.0]
+
+            def on_bytes(f: float, i: int = i, last: list[float] = last) -> None:
+                pct = 100 * (i + f) / len(tiles)
+                if pct - last[0] >= 2:  # au plus ~50 événements par dalle
+                    last[0] = pct
+                    _progress(emit, "telechargement", pct)
+
+            paths.append(lidar.laz_path(t, progress=on_bytes))
         _progress(emit, "telechargement", 100)
         lap("telechargement")
         acc = Accumulator(grid, cfg.rasters)

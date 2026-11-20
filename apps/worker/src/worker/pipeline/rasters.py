@@ -5,6 +5,7 @@ from pathlib import Path
 
 import laspy
 import numpy as np
+from laspy.copc import Bounds
 from scipy import ndimage
 from scipy.interpolate import LinearNDInterpolator
 
@@ -12,6 +13,7 @@ from worker.pipeline.config import ChmCfg, RastersCfg
 from worker.pipeline.grid import Grid
 
 CHUNK = 2_000_000
+COPC_BLOCK_M = 500.0
 
 
 class Accumulator:
@@ -47,13 +49,41 @@ class Accumulator:
                 hb = reader.header
                 if hb.maxs[0] < xmin or hb.mins[0] > xmax or hb.maxs[1] < ymin or hb.mins[1] > ymax:
                     continue
+                is_copc = any(v.user_id == "copc" for v in hb.vlrs)
+            if is_copc:
+                self._add_copc(p)
+                continue
+            with laspy.open(p) as reader:
                 for pts in reader.chunk_iterator(CHUNK):
-                    self.add(
-                        np.asarray(pts.x),
-                        np.asarray(pts.y),
-                        np.asarray(pts.z),
-                        np.asarray(pts.classification),
-                    )
+                    self._add_record(pts)
+
+    def _add_record(self, pts) -> None:
+        self.add(
+            np.asarray(pts.x),
+            np.asarray(pts.y),
+            np.asarray(pts.z),
+            np.asarray(pts.classification),
+        )
+
+    def _add_copc(self, path: Path) -> None:
+        """Lecture COPC limitée à l'emprise (index octree) : seuls les nœuds utiles sont lus,
+        ~5 fois plus vite qu'une dalle entière pour une petite parcelle. Requêtes par blocs
+        pour borner la mémoire ; chaque point n'est compté que dans un bloc (intervalles
+        semi-ouverts), car une requête COPC inclut ses bords."""
+        xmin, ymin, xmax, ymax = self.grid.bounds
+        with laspy.CopcReader.open(path) as reader:
+            for bx0 in np.arange(xmin, xmax, COPC_BLOCK_M):
+                bx1 = min(bx0 + COPC_BLOCK_M, xmax)
+                for by0 in np.arange(ymin, ymax, COPC_BLOCK_M):
+                    by1 = min(by0 + COPC_BLOCK_M, ymax)
+                    pts = reader.query(Bounds(mins=np.array([bx0, by0]), maxs=np.array([bx1, by1])))
+                    if len(pts) == 0:
+                        continue
+                    x, y = np.asarray(pts.x), np.asarray(pts.y)
+                    keep = (x >= bx0) & (y >= by0)
+                    keep &= (x < bx1) | (bx1 >= xmax)
+                    keep &= (y < by1) | (by1 >= ymax)
+                    self._add_record(pts[keep])
 
 
 def _nearest_fill(a: np.ndarray, missing: np.ndarray) -> np.ndarray:

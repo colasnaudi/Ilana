@@ -8,6 +8,8 @@ Voir docs/data-sources.md.
 import hashlib
 import json
 import math
+import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -95,7 +97,9 @@ def split_bounds(bounds: Bounds, block: float = MAX_RASTER_BLOCK_M) -> list[Boun
 
 class LidarSource(Protocol):
     def tiles_for(self, geom_l93: BaseGeometry) -> list[LidarTile]: ...
-    def laz_path(self, tile: LidarTile) -> Path: ...
+    def laz_path(
+        self, tile: LidarTile, progress: Callable[[float], None] | None = None
+    ) -> Path: ...
     def raster_paths(self, kind: RasterKind, bounds: Bounds) -> list[Path]: ...
 
 
@@ -132,25 +136,33 @@ class GeoplateformeLidar:
         )
 
     # --- nuages ---
-    def laz_path(self, tile: LidarTile) -> Path:
+    def laz_path(self, tile: LidarTile, progress: Callable[[float], None] | None = None) -> Path:
+        """Chemin local de la dalle, téléchargée si besoin. `progress(fraction)` est appelé
+        pendant le téléchargement (une dalle fait ~100 Mo : plusieurs dizaines de secondes)."""
         dest = self._cache / "lidar" / tile.filename
         if dest.exists():
             return dest
         dest.parent.mkdir(parents=True, exist_ok=True)
-        part = dest.with_suffix(dest.suffix + ".part")
+        # Fichier temporaire propre au processus : deux workers peuvent viser la même dalle.
+        part = dest.with_name(f"{dest.name}.{os.getpid()}.part")
         try:
             with self._dl_client.stream("GET", tile.laz_url) as r:
                 r.raise_for_status()
                 expected = int(r.headers.get("content-length", 0))
+                done = 0
                 with part.open("wb") as fh:
                     for chunk in r.iter_bytes(1 << 20):
                         fh.write(chunk)
+                        done += len(chunk)
+                        if progress and expected:
+                            progress(min(done / expected, 1.0))
             if expected and part.stat().st_size != expected:
                 raise SourceError(f"Téléchargement incomplet de {tile.filename}")
+            part.replace(dest)  # écriture atomique : jamais de fichier partiel dans le cache
         except httpx.HTTPError as exc:
-            part.unlink(missing_ok=True)
             raise SourceError(f"Téléchargement LiDAR HD {tile.filename} : {exc}") from exc
-        part.replace(dest)  # écriture atomique : jamais de fichier partiel dans le cache
+        finally:
+            part.unlink(missing_ok=True)
         return dest
 
     # --- rasters dérivés (MNT/MNS/MNH à 0,5 m) ---
@@ -218,7 +230,7 @@ class OfflineLidar:
                 ]
         return []
 
-    def laz_path(self, tile: LidarTile) -> Path:
+    def laz_path(self, tile: LidarTile, progress: Callable[[float], None] | None = None) -> Path:
         if not tile.laz_url.startswith("file://"):
             raise SourceError("Mode hors ligne : seul le jeu d'exemple est disponible")
         return Path(tile.laz_url.removeprefix("file://"))
