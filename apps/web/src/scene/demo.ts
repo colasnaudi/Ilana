@@ -105,5 +105,14 @@ function emptyBatch(): TreesBatch {
 }
 
 function stream(status: "running" | "done", stage: string, pct: number, treeCount: number) {
-  return { status, stage, pct, treeCount, terrainReady: true, result: null, error: null };
+  return {
+    status,
+    stage,
+    pct,
+    treeCount,
+    terrainReady: true,
+    result: null,
+    error: null,
+    errorCode: null,
+  };
 }

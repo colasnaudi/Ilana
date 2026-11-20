@@ -132,7 +132,8 @@ export default function Scene3D({
         camera={{ fov: 45 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onPointerMissed={() => useSession.getState().pin(null)}
-        aria-label="Vue 3D de la parcelle et des arbres détectés"
+        role="img"
+        aria-label="Vue 3D de la parcelle et des arbres détectés. Les mêmes informations figurent dans le panneau de résultats et l'export CSV."
       >
         <color attach="background" args={[FOG]} />
         <fog attach="fog" args={[FOG, size * 3, size * 12]} />

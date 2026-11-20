@@ -15,6 +15,8 @@ export type StreamState = {
   terrainReady: boolean;
   result: EstimationOut | null;
   error: string | null;
+  /** Code stable de l'erreur (no_lidar_coverage, parcel_too_large, internal…). */
+  errorCode: string | null;
 };
 
 const INITIAL: StreamState = {
@@ -25,6 +27,7 @@ const INITIAL: StreamState = {
   terrainReady: false,
   result: null,
   error: null,
+  errorCode: null,
 };
 
 /**
@@ -67,13 +70,14 @@ export function useEstimationStream(
         update(() => ({ status: "done", stage: "termine", pct: 100, result: ev.summary }));
       } else if (ev.type === "error") {
         finished = true;
-        update(() => ({ status: "error", error: ev.message }));
+        update(() => ({ status: "error", error: ev.message, errorCode: ev.code ?? null }));
       }
     };
     ws.onclose = () => {
       if (!closedByUs && !finished) {
         update(() => ({
           status: "error",
+          errorCode: "connection_lost",
           error:
             "La connexion au serveur a été interrompue. Rechargez la page pour reprendre le suivi.",
         }));

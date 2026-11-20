@@ -14,6 +14,32 @@ import { CategoryBars, HeightHistogram } from "./Bars";
 import { downloadText, treesCsv } from "./exportCsv";
 import { CONFIDENCE_LABEL, categoryBars, euros, keyIndicators, rangeText } from "./format";
 
+/** Couvert (arbres de plus de 5 m) en dessous duquel la zone est signalée comme peu boisée. */
+const SPARSE_COVER = 0.2;
+
+/** Aucun arbre adulte repéré : explication plutôt qu'une valeur de 0 €. */
+function NoTrees({ regen }: { regen: number }) {
+  return (
+    <section role="status" className="space-y-2">
+      <h3 className="text-base font-semibold">Aucun arbre de plus de 5 m repéré</h3>
+      <p className="text-sm text-ombre-2">
+        Les relevés LiDAR ne montrent pas de peuplement adulte sur cette zone : coupe récente, jeune
+        plantation, lande ou terrain non boisé. Aucune valeur de bois sur pied n'est estimée.
+      </p>
+      {regen > 0 && (
+        <p className="text-sm">
+          {nf(regen)} jeune{regen > 1 ? "s" : ""} arbre{regen > 1 ? "s" : ""} de 2 à 5 m
+          (régénération)
+          {regen > 1 ? " ont" : " a"} été repéré{regen > 1 ? "s" : ""}.
+        </p>
+      )}
+      <p className="text-xs text-mousse">
+        Les relevés datent de l'acquisition LiDAR HD : une plantation plus récente n'y figure pas.
+      </p>
+    </section>
+  );
+}
+
 const CONF_ICON: Record<string, string> = { elevee: "●●●", moyenne: "●●○", faible: "●○○" };
 
 function Confidence({ r }: { r: EstimationResult }) {
@@ -240,8 +266,11 @@ export function ResultsPanel() {
   const cfg = species.data as unknown as SpeciesConfig | undefined;
   const detectionGroup = cfg?.species[est.params.species]?.group ?? "resineux";
   const bars = useMemo(() => (r ? categoryBars(r, cfg) : []), [r, cfg]);
+  const summary = useSession((s) => s.stream?.result?.summary ?? null);
   if (!r || !cfg) return <p className="text-sm text-mousse">Calcul des indicateurs…</p>;
+  if (r.tree_count === 0) return <NoTrees regen={summary?.regen_count ?? 0} />;
   const harvest = r.harvest;
+  const sparse = summary ? summary.canopy_cover < SPARSE_COVER : false;
 
   return (
     <div className="space-y-6">
@@ -260,6 +289,14 @@ export function ResultsPanel() {
           </p>
         )}
       </section>
+
+      {sparse && summary && (
+        <p role="note" className="rounded-md border border-ecorce/40 px-3 py-2 text-sm">
+          Zone peu boisée : les arbres de plus de 5 m ne couvrent que{" "}
+          {nf(summary.canopy_cover * 100)} % de la surface. Les montants à l'hectare sont faibles
+          pour cette raison.
+        </p>
+      )}
 
       <Confidence r={r} />
 

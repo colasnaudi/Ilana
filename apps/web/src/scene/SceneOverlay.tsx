@@ -85,7 +85,8 @@ export function SceneOverlay({
 
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-end gap-2">
+      {/* Zone étroite : sous le sélecteur Carte / Vue 3D plutôt que par-dessus. */}
+      <div className="pointer-events-none absolute inset-x-3 top-16 flex flex-wrap items-start justify-end gap-2 @2xl:top-3">
         <div
           role="radiogroup"
           aria-label="Couleur des arbres"

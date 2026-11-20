@@ -18,5 +18,10 @@ export function EstimationSession() {
   useEffect(() => {
     if (id) setStream(stream);
   }, [id, stream, setStream]);
+  // Échec du traitement : retour à la carte (une scène 3D vide n'apprendrait rien).
+  const failed = stream.status === "error";
+  useEffect(() => {
+    if (id && failed) useSession.getState().setView("map");
+  }, [id, failed]);
   return null;
 }
