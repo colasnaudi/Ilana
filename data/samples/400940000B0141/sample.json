@@ -1,0 +1,24 @@
+{
+ "idu": "400940000B0141",
+ "commune": "Escource",
+ "bounds_l93": [
+  376133.25,
+  6352310.25,
+  376398.25,
+  6352625.25
+ ],
+ "buffer_m": 20.0,
+ "point_count": 2171222,
+ "lidar_tiles": [
+  {
+   "name": "LHD_FXX_0376_6353",
+   "x_min": 376000.0,
+   "y_max": 6353000.0,
+   "laz_url": "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_EO_2025-10-08/LHD_FXX_0376_6353_PTS_LAMB93_IGN69.copc.laz",
+   "acquisition_date": "2023-08-22",
+   "point_count": 24760204
+  }
+ ],
+ "created_at": "2026-11-20T20:33:40+00:00",
+ "licence": "Licence Ouverte Etalab 2.0 — sources IGN (LiDAR HD, BD Forêt V2, PCI Express)"
+}
