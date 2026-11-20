@@ -14,7 +14,9 @@
     "gen:api": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts --default-non-nullable false && prettier --write src/api/schema.d.ts",
     "e2e": "node e2e/map.e2e.mjs",
     "perf3d": "node e2e/perf3d.e2e.mjs",
-    "e2e:results": "node e2e/results.e2e.mjs"
+    "e2e:results": "node e2e/results.e2e.mjs",
+    "e2e:errors": "node e2e/errors.e2e.mjs",
+    "e2e:a11y": "node e2e/a11y.e2e.mjs"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
@@ -37,6 +39,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "axe-core": "^4.14.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
