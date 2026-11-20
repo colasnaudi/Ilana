@@ -8,12 +8,14 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
+COPY packages/geodata/pyproject.toml packages/geodata/pyproject.toml
 COPY apps/api/pyproject.toml apps/api/pyproject.toml
 COPY apps/worker/pyproject.toml apps/worker/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --package sylva-worker --no-install-workspace
 
 COPY packages/core packages/core
+COPY packages/geodata packages/geodata
 COPY apps/worker apps/worker
 COPY data/samples data/samples
 RUN --mount=type=cache,target=/root/.cache/uv \

@@ -33,10 +33,12 @@ services:
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment: *python-env
-    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/apps/api/src", "--reload-dir", "/app/packages/core/src"]
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/apps/api/src", "--reload-dir", "/app/packages/core/src", "--reload-dir", "/app/packages/geodata/src"]
     volumes:
       - ./apps/api/src:/app/apps/api/src
       - ./packages/core/src:/app/packages/core/src
+      - ./packages/geodata/src:/app/packages/geodata/src
+      - ./data/samples:/app/data/samples:ro
       - sylva-cache:/cache
     ports:
       - "${API_PORT:-8000}:8000"
@@ -56,6 +58,7 @@ services:
       - ./apps/worker/src:/app/apps/worker/src
       - ./apps/worker/config:/app/apps/worker/config
       - ./packages/core/src:/app/packages/core/src
+      - ./packages/geodata/src:/app/packages/geodata/src
       - ./data/samples:/app/data/samples:ro
       - sylva-cache:/cache
     depends_on:

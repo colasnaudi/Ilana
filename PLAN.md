@@ -10,6 +10,7 @@ apps/web       React + TS + Vite, MapLibre (2D), react-three-fiber (3D), TanStac
 apps/api       FastAPI, SQLAlchemy + GeoAlchemy2, REST + WebSocket          (module Python : api)
 apps/worker    Pipeline géospatial + file de jobs RQ, CLI                     (module Python : worker)
 packages/core  Code Python partagé : schémas Pydantic, modèle d'estimation    (module Python : sylva_core)
+packages/geodata Clients des sources de données (API et worker)             (module Python : sylva_geodata)
 shared/        Jeux de tests de parité Python/TS (JSON), configs essences
 data/samples/  Jeu de données hors ligne (LAZ découpé + parcelle)
 docs/          data-sources.md, notes techniques
@@ -48,12 +49,12 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] README : démarrage en une commande
 
 ### Phase 1 — Données
-- [ ] Vérifier chaque source et endpoint (API Carto cadastre, cadastre Etalab, LiDAR HD : index des dalles + téléchargement, MNT/MNS/MNH dérivés éventuels, BD Forêt V2 WFS, WMTS ortho/plan/cadastre) → `docs/data-sources.md`
-- [ ] Client cadastre (recherche par référence, par point) derrière une interface
-- [ ] Client LiDAR HD : index des dalles, sélection par emprise + tampon 20 m, téléchargement, cache disque
-- [ ] Client BD Forêt (essence dominante de la parcelle)
-- [ ] Jeu d'exemple hors ligne `data/samples/` (LAZ réel découpé sur une parcelle landaise, sinon nuage synthétique) + script de génération
-- [ ] Tests des clients avec réponses enregistrées (pas de réseau en CI)
+- [x] Vérifier chaque source et endpoint (API Carto cadastre, cadastre Etalab, LiDAR HD : index des dalles + téléchargement, MNT/MNS/MNH dérivés éventuels, BD Forêt V2 WFS, WMTS ortho/plan/cadastre) → `docs/data-sources.md`
+- [x] Client cadastre (recherche par référence, par point) derrière une interface
+- [x] Client LiDAR HD : index des dalles, sélection par emprise + tampon 20 m, téléchargement, cache disque
+- [x] Client BD Forêt (essence dominante de la parcelle)
+- [x] Jeu d'exemple hors ligne `data/samples/` (LAZ réel découpé sur une parcelle landaise) + script de génération
+- [x] Tests des clients avec réponses enregistrées (pas de réseau en CI)
 
 ### Phase 2 — Pipeline
 - [ ] Config YAML `apps/worker/config/pipeline.yaml` + essences
@@ -109,3 +110,14 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **Front → API** : préfixe `/api` réécrit par le proxy Vite (l'API expose ses routes à la racine, comme dans la spécification) ; `/ws` relayé tel quel.
 - Images Python : `python:3.12-slim` + uv, venv dans `/opt/venv` ; les sources sont montées en volume en développement (rechargement uvicorn). Le worker ne se recharge pas automatiquement : `docker compose restart worker` après modification.
 - Vérifié : `docker compose up --build` → les 5 services démarrent, `/health` = ok (PostGIS 3.5.3, 1 worker), un job `ping` enfilé passe par Redis et est exécuté par le worker, page d'accueil rendue dans Chrome (bureau et tablette 768 px).
+
+### Phase 1 — Données (terminée)
+- **Nouveau paquet `packages/geodata` (`sylva_geodata`)** : les clients servent à la fois à l'API (recherche de parcelle, BD Forêt pour le panneau) et au worker (LiDAR). `sylva_core` reste pur, sans dépendance réseau.
+- **Une interface + deux implémentations par source** (réseau / hors ligne) ; `SYLVA_OFFLINE=1` bascule toutes les fabriques (`make_*`) sur `data/samples/`.
+- **Index LiDAR HD** : la couche WFS `IGNF_LIDAR-HD_METADONNEE:metadata` donne, par dalle, l'URL du nuage COPC et des MNT/MNS/MNH. Les deux chemins (nuage brut, rasters prêts) sont donc disponibles avec la même source.
+- **Téléchargement de dalles entières** (115 Mo pour une dalle landaise) plutôt que lecture COPC partielle par `Range` : plus simple, réutilisable par les parcelles voisines. Optimisation possible plus tard.
+- **Rasters IGN** : alignement sur la grille IGN (bords à .25/.75), blocs de 1 000 m (limite WMS-R 5 010 px), CRS forcé à EPSG:2154 (GeoTIFF renvoyé avec un datum incomplet).
+- **Échantillon** : parcelle 400940000B0141 à Escource (2,43 ha, pin maritime pur, p90 MNH ≈ 16 m), choisie en balayant les parcelles entièrement incluses dans une dalle. La première parcelle testée (B0126) était une jeune plantation (p90 ≈ 9 m), peu représentative. 14 Mo versionnés dans git (LAZ 10,4 Mo).
+- Pas de nuage synthétique : un échantillon réel est disponible. Les tests du pipeline (phase 2) utiliseront un MNH synthétique comme demandé.
+- **Tests sans réseau** : réponses réelles enregistrées dans `packages/geodata/tests/fixtures/`, injectées via `httpx.MockTransport`.
+- Cadastre Etalab vérifié mais non implémenté (API Carto suffit) ; documenté comme secours.
