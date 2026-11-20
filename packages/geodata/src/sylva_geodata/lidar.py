@@ -202,10 +202,11 @@ class OfflineLidar:
         self._samples = []
         for meta in sorted(Path(samples_dir).glob("*/sample.json")):
             info = json.loads(meta.read_text())
-            self._samples.append((meta.parent, box(*info["bounds_l93"])))
+            src = (info.get("lidar_tiles") or [{}])[0]
+            self._samples.append((meta.parent, box(*info["bounds_l93"]), src))
 
     def tiles_for(self, geom_l93: BaseGeometry) -> list[LidarTile]:
-        for folder, extent in self._samples:
+        for folder, extent, src in self._samples:
             if extent.covers(geom_l93):
                 xmin, _, _, ymax = extent.bounds
                 return [
@@ -214,6 +215,7 @@ class OfflineLidar:
                         x_min=xmin,
                         y_max=ymax,
                         laz_url=(folder / "cloud.laz").resolve().as_uri(),
+                        acquisition_date=src.get("acquisition_date"),
                     )
                 ]
         return []
@@ -224,7 +226,7 @@ class OfflineLidar:
         return Path(tile.laz_url.removeprefix("file://"))
 
     def raster_paths(self, kind: RasterKind, bounds: Bounds) -> list[Path]:
-        for folder, extent in self._samples:
+        for folder, extent, _ in self._samples:
             if extent.covers(box(*bounds)):
                 return [folder / f"{kind}.tif"]
         raise SourceError("Mode hors ligne : emprise hors du jeu d'exemple")

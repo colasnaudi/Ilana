@@ -1,0 +1,42 @@
+# Paramètres du pipeline LiDAR. Aucune valeur n'est codée en dur dans le code.
+# Les valeurs marquées « à calibrer » sont des points de départ raisonnables, pas des valeurs validées.
+
+footprint:
+  buffer_m: 20            # tampon autour de la parcelle (arbres en bordure, interpolation)
+  max_area_ha: 200        # au-delà, la parcelle est refusée (phase 8)
+
+rasters:
+  resolution_m: 0.5
+  ground_classes: [2]                 # ASPRS 2 = sol
+  dsm_classes: [2, 3, 4, 5]           # sol + végétation basse/moyenne/haute (bâtiments exclus)
+  dsm_fill_iterations: 2              # cellules MNS vides comblées par le max des voisines
+  max_canopy_height_m: 60             # au-delà : bruit (oiseaux, câbles), écrêté
+
+chm:
+  pit_threshold_m: 2.0                # creux plus profond que ça sous la médiane 3x3 → comblé
+  smoothing_sigma_m: 0.5              # lissage gaussien léger (à calibrer)
+
+detection:
+  tree_min_height_m: 5.0              # en dessous : pas un arbre
+  regen_min_height_m: 2.0             # entre 2 et 5 m : régénération (comptée à part)
+  # Rayon de la fenêtre de recherche des cimes (m) = clamp(a + b × hauteur, min, max).
+  # Dérivé grossièrement de la largeur de houppier ; à calibrer par essence.
+  window:
+    resineux: { a: 0.6, b: 0.08, min: 0.75, max: 4.0 }   # placeholder, à calibrer
+    feuillus: { a: 1.0, b: 0.12, min: 1.0, max: 6.0 }    # placeholder, à calibrer
+  default_group: resineux
+
+segmentation:
+  mask_min_height_m: 2.0              # pixels plus bas exclus des houppiers
+  relative_height_min: 0.5            # pixel gardé si hauteur ≥ 0,5 × hauteur de la cime (à calibrer)
+
+processing:
+  block_px: 400                       # cœur des blocs (200 m à 0,5 m)
+  halo_px: 24                         # recouvrement (12 m) pour les houppiers en bord de bloc
+  batch_size: 2000                    # arbres par lot diffusé
+
+terrain:
+  # Pas du MNT sous-échantillonné pour la 3D selon la surface de l'emprise.
+  steps:
+    - { max_area_ha: 50, step_m: 2 }
+    - { max_area_ha: 1000000, step_m: 5 }
