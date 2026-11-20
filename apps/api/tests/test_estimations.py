@@ -149,6 +149,7 @@ def test_websocket_after_completion_replays_everything(client, db, redis_pair, l
     with client.websocket_connect(f"/ws/estimations/{est['id']}") as ws:
         msgs = _collect(ws)
     ids = [i for m in msgs if m["type"] == "trees" for i in m["batch"]["id"]]
+    assert [m["type"] for m in msgs[:2]] == ["progress", "terrain"]
     assert msgs[-1]["type"] == "done"
     assert msgs[-1]["summary"]["indicators"]["tree_count"] > 500
     assert (
@@ -172,6 +173,9 @@ def test_websocket_live_streaming_no_gap_no_duplicate(client, db, redis_pair, li
     assert "progress" in kinds and kinds[-1] == "done"
     stages = [m["stage"] for m in msgs if m["type"] == "progress"]
     assert "detection" in stages
+    # Le sol est annoncé avant le premier lot d'arbres (la 3D l'affiche d'abord).
+    assert kinds.count("terrain") == 1
+    assert kinds.index("terrain") < kinds.index("trees")
     ids = [i for m in msgs if m["type"] == "trees" for i in m["batch"]["id"]]
     total = client.get(f"/estimations/{est['id']}/trees").json()["count"]
     assert sorted(ids) == list(range(total)), "chaque arbre exactement une fois"

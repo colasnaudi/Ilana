@@ -48,13 +48,14 @@ Puis 8 colonnes consécutives de `n` valeurs : `id u32`, `x f32` (relatif à l'o
 
 ## Terrain
 
-`{xmin, ymax, step, width, height, z_min, z_max, encoding: "float32-le-base64", z}` : grille d'altitudes, ligne 0 au nord, valeurs aux centres de cellules (`x = xmin + (col + 0,5)·step`, `y = ymax − (ligne + 0,5)·step`). Pas de 2 m jusqu'à 50 ha, 5 m au-delà.
+Disponible dès l'étape MNT (avant la fin du traitement) ; 409 `not_ready` avant. `{xmin, ymax, step, width, height, z_min, z_max, encoding: "float32-le-base64", z}` : grille d'altitudes, ligne 0 au nord, valeurs aux centres de cellules (`x = xmin + (col + 0,5)·step`, `y = ymax − (ligne + 0,5)·step`). Pas de 2 m jusqu'à 50 ha, 5 m au-delà.
 
 ## WebSocket `/ws/estimations/{id}`
 
 Messages JSON :
 
 - `{"type": "progress", "stage": "file|emprise|telechargement|mnt|mns|mnh|detection|termine", "pct": 0-100}`
+- `{"type": "terrain"}` : le MNT sous-échantillonné est disponible (`GET /estimations/{id}/terrain`) ; envoyé dès la fin du calcul du MNT, avant les arbres
 - `{"type": "trees", "batch": {id, x, y, z_ground, height, crown_area_m2, crown_diameter_m, regen}}` (≤ 2 000 arbres, coordonnées Lambert-93 absolues)
 - `{"type": "done", "summary": <EstimationOut>}` puis fermeture
 - `{"type": "error", "code": "...", "message": "..."}` puis fermeture

@@ -186,6 +186,15 @@ def run_pipeline(
         _progress(emit, "telechargement", 100)
         lap("telechargement")
 
+    # 9. MNT pour la 3D, diffusé dès qu'il existe : le sol s'affiche avant les arbres.
+    # (Événement interne : `terrain` porte l'objet Terrain, le worker l'enregistre puis
+    # ne publie qu'un signal.)
+    terrain = downsample_terrain(
+        dtm, grid, cfg.terrain.step_for(grid.width * grid.height * res**2 / 1e4)
+    )
+    emit({"type": "terrain", "terrain": terrain})
+    lap("terrain")
+
     chm_raw, chm_smooth = build_chm(dsm, dtm, cfg.rasters, cfg.chm, res)
     del dsm
     _progress(emit, "mnh", 100)
@@ -194,12 +203,6 @@ def run_pipeline(
     # 5-8. Cimes, houppiers, découpe, diffusion par lots (bloc par bloc)
     trees = _detect_by_blocks(parcel_l93, grid, dtm, chm_raw, chm_smooth, cfg, emit, species_group)
     lap("detection")
-
-    # 9. MNT pour la 3D
-    terrain = downsample_terrain(
-        dtm, grid, cfg.terrain.step_for(grid.width * grid.height * res**2 / 1e4)
-    )
-    lap("terrain")
 
     inside = shapely.contains_xy(parcel_l93, *grid.xy(*np.indices(grid.shape).reshape(2, -1)))
     chm_in = chm_raw.reshape(-1)[inside]

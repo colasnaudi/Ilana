@@ -106,7 +106,7 @@ def get_trees(
 @router.get("/estimations/{estimation_id}/terrain", response_model=TerrainOut)
 def get_terrain(estimation_id: uuid.UUID, s: SessionDep) -> TerrainOut:
     run = _get(s, estimation_id).run
-    if run.status != RunStatus.DONE or run.terrain is None or run.terrain_meta is None:
+    if run.terrain is None or run.terrain_meta is None:
         raise api_error(409, "not_ready", "Le terrain n'est pas encore calculé.")
     z = np.frombuffer(run.terrain, dtype="<f4")
     return TerrainOut(
@@ -128,6 +128,7 @@ async def ws_estimation(
 ) -> None:
     """Progression et arbres d'une estimation.
 
+    Messages : progress, terrain (le MNT est disponible via GET /terrain), trees, done, error.
     Ordre garanti : abonnement Redis, puis rejeu des arbres déjà en base, puis relais des
     événements en direct (les arbres déjà envoyés sont filtrés par identifiant). Le worker
     écrit chaque lot en base avant de le publier : aucun arbre n'est perdu ni doublé.
@@ -141,7 +142,9 @@ async def ws_estimation(
             if est is None:
                 return None
             run = est.run
-            return est.run_id, run.status, run.stage, run.pct, load_trees(s, run.id, after_id)
+            terrain_ready = run.terrain is not None
+            trees = load_trees(s, run.id, after_id)
+            return est.run_id, run.status, run.stage, run.pct, terrain_ready, trees
 
     def final_summary():
         with sessions() as s:
@@ -163,8 +166,10 @@ async def ws_estimation(
         run_id = first[0]
         await pubsub.subscribe(channel_for(run_id))
         # Relecture après abonnement : rien ne peut tomber entre les deux.
-        _, status, stage, pct, trees = await run_in_threadpool(snapshot, -1)
+        _, status, stage, pct, terrain_sent, trees = await run_in_threadpool(snapshot, -1)
         await ws.send_json({"type": "progress", "stage": stage, "pct": pct})
+        if terrain_sent:
+            await ws.send_json({"type": "terrain"})
         last_id = -1
         n = len(trees["id"])
         for i in range(0, n, settings.trees_ws_batch):
@@ -198,6 +203,9 @@ async def ws_estimation(
                 last_id = ev["batch"]["id"][-1]
                 await ws.send_json(ev)
             elif ev["type"] == "progress":
+                await ws.send_json(ev)
+            elif ev["type"] == "terrain" and not terrain_sent:
+                terrain_sent = True
                 await ws.send_json(ev)
             elif ev["type"] == "done":
                 await ws.send_json(
