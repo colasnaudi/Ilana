@@ -1,0 +1,2042 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sylva API",
+    "description": "Estimation indicative de parcelles forestières à partir du LiDAR HD IGN. Erreurs : `{detail: {code, message}}`.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "système"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parcels/search": {
+      "get": {
+        "tags": [
+          "parcelles"
+        ],
+        "summary": "Search Parcel",
+        "operationId": "search_parcel_parcels_search_get",
+        "parameters": [
+          {
+            "name": "insee",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5,
+              "examples": [
+                "40094"
+              ],
+              "title": "Insee"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2,
+              "examples": [
+                "B"
+              ],
+              "title": "Section"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4,
+              "examples": [
+                "141"
+              ],
+              "title": "Numero"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parcels/at": {
+      "get": {
+        "tags": [
+          "parcelles"
+        ],
+        "summary": "Parcel At",
+        "operationId": "parcel_at_parcels_at_get",
+        "parameters": [
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parcels/forest-cover": {
+      "post": {
+        "tags": [
+          "parcelles"
+        ],
+        "summary": "Forest Cover",
+        "operationId": "forest_cover_parcels_forest_cover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeometryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForestCoverOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/geocode": {
+      "get": {
+        "tags": [
+          "parcelles"
+        ],
+        "summary": "Geocode",
+        "operationId": "geocode_geocode_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "address",
+                "parcel"
+              ],
+              "type": "string",
+              "default": "address",
+              "title": "Index"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 5,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeocodeOut"
+                  },
+                  "title": "Response Geocode Geocode Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estimations": {
+      "post": {
+        "tags": [
+          "estimations"
+        ],
+        "summary": "Post Estimation",
+        "operationId": "post_estimation_estimations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estimations/{estimation_id}": {
+      "get": {
+        "tags": [
+          "estimations"
+        ],
+        "summary": "Get Estimation",
+        "operationId": "get_estimation_estimations__estimation_id__get",
+        "parameters": [
+          {
+            "name": "estimation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Estimation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estimations/{estimation_id}/trees": {
+      "get": {
+        "tags": [
+          "estimations"
+        ],
+        "summary": "Get Trees",
+        "operationId": "get_trees_estimations__estimation_id__trees_get",
+        "parameters": [
+          {
+            "name": "estimation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Estimation Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "bin"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON colonnes, ou binaire (format=bin) décrit dans docs/api.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreesColumns"
+                }
+              },
+              "application/octet-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estimations/{estimation_id}/terrain": {
+      "get": {
+        "tags": [
+          "estimations"
+        ],
+        "summary": "Get Terrain",
+        "operationId": "get_terrain_estimations__estimation_id__terrain_get",
+        "parameters": [
+          {
+            "name": "estimation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Estimation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerrainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/species": {
+      "get": {
+        "tags": [
+          "configuration"
+        ],
+        "summary": "Species Config",
+        "description": "Essences et coefficients par défaut (tous « à calibrer »).",
+        "operationId": "species_config_config_species_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeciesConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/limits": {
+      "get": {
+        "tags": [
+          "configuration"
+        ],
+        "summary": "Limits",
+        "operationId": "limits_config_limits_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object",
+                  "title": "Response Limits Config Limits Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ApiError"
+      },
+      "CategoryResult": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Range3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "count",
+          "volume_m3",
+          "value"
+        ],
+        "title": "CategoryResult"
+      },
+      "Confidence": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "elevee",
+              "moyenne",
+              "faible"
+            ],
+            "title": "Level"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ConfidenceReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "score",
+          "reasons"
+        ],
+        "title": "Confidence"
+      },
+      "ConfidenceReason": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "penalty": {
+            "type": "integer",
+            "title": "Penalty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "penalty"
+        ],
+        "title": "ConfidenceReason"
+      },
+      "ConfidenceRules": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "feuillus_penalty": {
+            "type": "integer",
+            "title": "Feuillus Penalty"
+          },
+          "dense_stems_per_ha": {
+            "type": "number",
+            "title": "Dense Stems Per Ha"
+          },
+          "dense_penalty": {
+            "type": "integer",
+            "title": "Dense Penalty"
+          },
+          "height_cv_multistorey": {
+            "type": "number",
+            "title": "Height Cv Multistorey"
+          },
+          "multistorey_penalty": {
+            "type": "integer",
+            "title": "Multistorey Penalty"
+          },
+          "min_trees": {
+            "type": "integer",
+            "title": "Min Trees"
+          },
+          "few_trees_penalty": {
+            "type": "integer",
+            "title": "Few Trees Penalty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "feuillus_penalty",
+          "dense_stems_per_ha",
+          "dense_penalty",
+          "height_cv_multistorey",
+          "multistorey_penalty",
+          "min_trees",
+          "few_trees_penalty"
+        ],
+        "title": "ConfidenceRules"
+      },
+      "CoverShare": {
+        "properties": {
+          "code_tfv": {
+            "type": "string",
+            "title": "Code Tfv"
+          },
+          "tfv": {
+            "type": "string",
+            "title": "Tfv"
+          },
+          "essence": {
+            "type": "string",
+            "title": "Essence"
+          },
+          "area_m2": {
+            "type": "number",
+            "title": "Area M2"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_tfv",
+          "tfv",
+          "essence",
+          "area_m2",
+          "share"
+        ],
+        "title": "CoverShare"
+      },
+      "Curve": {
+        "properties": {
+          "k": {
+            "type": "number",
+            "title": "K"
+          },
+          "p": {
+            "type": "number",
+            "title": "P"
+          }
+        },
+        "type": "object",
+        "required": [
+          "k",
+          "p"
+        ],
+        "title": "Curve"
+      },
+      "DbhModel": {
+        "properties": {
+          "form": {
+            "type": "string",
+            "enum": [
+              "power",
+              "linear"
+            ],
+            "title": "Form"
+          },
+          "a": {
+            "type": "number",
+            "title": "A"
+          },
+          "b": {
+            "type": "number",
+            "title": "B"
+          },
+          "c": {
+            "type": "number",
+            "title": "C"
+          }
+        },
+        "type": "object",
+        "required": [
+          "form",
+          "a",
+          "b",
+          "c"
+        ],
+        "title": "DbhModel"
+      },
+      "EstimationCreate": {
+        "properties": {
+          "geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry",
+            "description": "GeoJSON WGS84 (polygone dessiné)"
+          },
+          "parcel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Référence cadastrale"
+          },
+          "parcel_idu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Idu",
+            "description": "Identifiant indicatif de la parcelle"
+          },
+          "params": {
+            "$ref": "#/components/schemas/EstimationParamsIn"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "cloud",
+              "raster"
+            ],
+            "title": "Source",
+            "default": "cloud"
+          }
+        },
+        "type": "object",
+        "required": [
+          "params"
+        ],
+        "title": "EstimationCreate"
+      },
+      "EstimationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "pct": {
+            "type": "number",
+            "title": "Pct"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "description": "Résultat (ou traitement en cours) réutilisé"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "parcel_idu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Idu"
+          },
+          "params": {
+            "$ref": "#/components/schemas/EstimationParamsIn"
+          },
+          "area_ha": {
+            "type": "number",
+            "title": "Area Ha"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry",
+            "description": "GeoJSON WGS84"
+          },
+          "geometry_l93": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry L93",
+            "description": "GeoJSON Lambert-93 (EPSG:2154), pour la 3D"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "indicators": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indicators"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "status",
+          "stage",
+          "pct",
+          "cached",
+          "created_at",
+          "parcel_idu",
+          "params",
+          "area_ha",
+          "geometry",
+          "geometry_l93",
+          "summary",
+          "indicators",
+          "error",
+          "disclaimer"
+        ],
+        "title": "EstimationOut"
+      },
+      "EstimationParamsIn": {
+        "properties": {
+          "species": {
+            "type": "string",
+            "title": "Species"
+          },
+          "age_years": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 400.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Years"
+          },
+          "harvest_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Harvest Rate",
+            "default": 0.0
+          },
+          "price_factor": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Price Factor",
+            "default": 1.0
+          },
+          "price_overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PriceRange"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Overrides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "species"
+        ],
+        "title": "EstimationParamsIn"
+      },
+      "FertilityClass": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "site_index": {
+            "type": "number",
+            "title": "Site Index"
+          },
+          "increment_m3_ha_yr": {
+            "type": "number",
+            "title": "Increment M3 Ha Yr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "site_index",
+          "increment_m3_ha_yr"
+        ],
+        "title": "FertilityClass"
+      },
+      "ForestCover": {
+        "properties": {
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/CoverShare"
+            },
+            "type": "array",
+            "title": "Shares"
+          },
+          "forest_share": {
+            "type": "number",
+            "title": "Forest Share"
+          },
+          "dominant_essence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominant Essence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shares",
+          "forest_share",
+          "dominant_essence"
+        ],
+        "title": "ForestCover"
+      },
+      "ForestCoverOut": {
+        "properties": {
+          "cover": {
+            "$ref": "#/components/schemas/ForestCover"
+          },
+          "suggested_species": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Species"
+          },
+          "suggested_species_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Species Label"
+          },
+          "is_forest": {
+            "type": "boolean",
+            "title": "Is Forest",
+            "description": "Au moins 50 % de la surface en formation forestière"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cover",
+          "suggested_species",
+          "suggested_species_label",
+          "is_forest"
+        ],
+        "title": "ForestCoverOut"
+      },
+      "GeocodeOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "citycode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citycode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "lon",
+          "lat",
+          "kind",
+          "citycode"
+        ],
+        "title": "GeocodeOut"
+      },
+      "GeometryIn": {
+        "properties": {
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry",
+            "description": "Polygon ou MultiPolygon GeoJSON, WGS84 (lon, lat)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geometry"
+        ],
+        "title": "GeometryIn"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Harvest": {
+        "properties": {
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Range3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate",
+          "volume_m3",
+          "value"
+        ],
+        "title": "Harvest"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "pipeline_version": {
+            "type": "string",
+            "title": "Pipeline Version"
+          },
+          "services": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ServiceStatus"
+            },
+            "type": "object",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "pipeline_version",
+          "services"
+        ],
+        "title": "HealthResponse"
+      },
+      "Histogram": {
+        "properties": {
+          "bin_m": {
+            "type": "number",
+            "title": "Bin M"
+          },
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bin_m",
+          "counts"
+        ],
+        "title": "Histogram"
+      },
+      "Indicators": {
+        "properties": {
+          "species": {
+            "type": "string",
+            "title": "Species"
+          },
+          "species_label": {
+            "type": "string",
+            "title": "Species Label"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "resineux",
+              "feuillus"
+            ],
+            "title": "Group"
+          },
+          "calibration_status": {
+            "type": "string",
+            "title": "Calibration Status"
+          },
+          "tree_count": {
+            "type": "integer",
+            "title": "Tree Count"
+          },
+          "stems_per_ha": {
+            "type": "number",
+            "title": "Stems Per Ha"
+          },
+          "height_mean_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Mean M"
+          },
+          "h0_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "H0 M"
+          },
+          "dbh_mean_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dbh Mean Cm"
+          },
+          "basal_area_m2_ha": {
+            "type": "number",
+            "title": "Basal Area M2 Ha"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "volume_m3_ha": {
+            "type": "number",
+            "title": "Volume M3 Ha"
+          },
+          "fertility_class": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fertility Class"
+          },
+          "fertility_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fertility Label"
+          },
+          "increment_from_age": {
+            "type": "boolean",
+            "title": "Increment From Age"
+          },
+          "increment_m3_ha_yr": {
+            "type": "number",
+            "title": "Increment M3 Ha Yr"
+          },
+          "increment_m3_yr": {
+            "type": "number",
+            "title": "Increment M3 Yr"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Range3"
+          },
+          "value_per_ha": {
+            "$ref": "#/components/schemas/Range3"
+          },
+          "harvest": {
+            "$ref": "#/components/schemas/Harvest"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryResult"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "height_histogram": {
+            "$ref": "#/components/schemas/Histogram"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "species",
+          "species_label",
+          "group",
+          "calibration_status",
+          "tree_count",
+          "stems_per_ha",
+          "height_mean_m",
+          "h0_m",
+          "dbh_mean_cm",
+          "basal_area_m2_ha",
+          "volume_m3",
+          "volume_m3_ha",
+          "fertility_class",
+          "fertility_label",
+          "increment_from_age",
+          "increment_m3_ha_yr",
+          "increment_m3_yr",
+          "value",
+          "value_per_ha",
+          "harvest",
+          "categories",
+          "height_histogram",
+          "confidence"
+        ],
+        "title": "Indicators",
+        "description": "Résultat du modèle d'estimation (sans le détail par arbre)."
+      },
+      "ParcelOut": {
+        "properties": {
+          "idu": {
+            "type": "string",
+            "title": "Idu"
+          },
+          "code_insee": {
+            "type": "string",
+            "title": "Code Insee"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "numero": {
+            "type": "string",
+            "title": "Numero"
+          },
+          "commune": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commune"
+          },
+          "contenance_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contenance M2",
+            "description": "Surface cadastrale déclarée"
+          },
+          "area_ha": {
+            "type": "number",
+            "title": "Area Ha",
+            "description": "Surface géométrique (Lambert-93)"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry",
+            "description": "GeoJSON WGS84"
+          }
+        },
+        "type": "object",
+        "required": [
+          "idu",
+          "code_insee",
+          "section",
+          "numero",
+          "commune",
+          "contenance_m2",
+          "area_ha",
+          "geometry"
+        ],
+        "title": "ParcelOut"
+      },
+      "ParcelRef": {
+        "properties": {
+          "insee": {
+            "type": "string",
+            "title": "Insee"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "numero": {
+            "type": "string",
+            "title": "Numero"
+          }
+        },
+        "type": "object",
+        "required": [
+          "insee",
+          "section",
+          "numero"
+        ],
+        "title": "ParcelRef"
+      },
+      "PriceCategory": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "dbh_min": {
+            "type": "number",
+            "title": "Dbh Min"
+          },
+          "dbh_max": {
+            "type": "number",
+            "title": "Dbh Max"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceRange"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "dbh_min",
+          "dbh_max",
+          "price"
+        ],
+        "title": "PriceCategory"
+      },
+      "PriceRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "central": {
+            "type": "number",
+            "title": "Central"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "central",
+          "high"
+        ],
+        "title": "PriceRange"
+      },
+      "Production": {
+        "properties": {
+          "reference_age": {
+            "type": "number",
+            "title": "Reference Age"
+          },
+          "curve": {
+            "$ref": "#/components/schemas/Curve"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/FertilityClass"
+            },
+            "type": "array",
+            "title": "Classes"
+          },
+          "default_class": {
+            "type": "integer",
+            "title": "Default Class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference_age",
+          "curve",
+          "classes",
+          "default_class"
+        ],
+        "title": "Production"
+      },
+      "Range3": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "central": {
+            "type": "number",
+            "title": "Central"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "central",
+          "high"
+        ],
+        "title": "Range3"
+      },
+      "RunSummary": {
+        "properties": {
+          "pipeline_version": {
+            "type": "string",
+            "title": "Pipeline Version"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "species_group": {
+            "type": "string",
+            "title": "Species Group"
+          },
+          "area_ha": {
+            "type": "number",
+            "title": "Area Ha"
+          },
+          "tree_count": {
+            "type": "integer",
+            "title": "Tree Count"
+          },
+          "regen_count": {
+            "type": "integer",
+            "title": "Regen Count"
+          },
+          "stems_per_ha": {
+            "type": "number",
+            "title": "Stems Per Ha"
+          },
+          "height_mean_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Mean M"
+          },
+          "height_max_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Max M"
+          },
+          "canopy_cover": {
+            "type": "number",
+            "title": "Canopy Cover"
+          },
+          "lidar_tiles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lidar Tiles"
+          },
+          "lidar_acquisition": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lidar Acquisition"
+          },
+          "point_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Count"
+          },
+          "point_density_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Density M2"
+          },
+          "grid": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Grid"
+          },
+          "timings_s": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Timings S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pipeline_version",
+          "source",
+          "species_group",
+          "area_ha",
+          "tree_count",
+          "regen_count",
+          "stems_per_ha",
+          "height_mean_m",
+          "height_max_m",
+          "canopy_cover",
+          "lidar_tiles",
+          "lidar_acquisition",
+          "point_count",
+          "point_density_m2",
+          "grid",
+          "timings_s"
+        ],
+        "title": "RunSummary"
+      },
+      "ServiceStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ServiceStatus"
+      },
+      "Species": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "resineux",
+              "feuillus"
+            ],
+            "title": "Group"
+          },
+          "bdforet_essences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bdforet Essences",
+            "default": []
+          },
+          "dbh": {
+            "$ref": "#/components/schemas/DbhModel"
+          },
+          "volume": {
+            "$ref": "#/components/schemas/VolumeModel"
+          },
+          "production": {
+            "$ref": "#/components/schemas/Production"
+          },
+          "price_categories": {
+            "items": {
+              "$ref": "#/components/schemas/PriceCategory"
+            },
+            "type": "array",
+            "title": "Price Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "group",
+          "dbh",
+          "volume",
+          "production",
+          "price_categories"
+        ],
+        "title": "Species"
+      },
+      "SpeciesConfig": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "calibration_status": {
+            "type": "string",
+            "title": "Calibration Status"
+          },
+          "price_unit": {
+            "type": "string",
+            "title": "Price Unit"
+          },
+          "price_reference": {
+            "type": "string",
+            "title": "Price Reference"
+          },
+          "species": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Species"
+            },
+            "type": "object",
+            "title": "Species"
+          },
+          "default_species": {
+            "type": "string",
+            "title": "Default Species"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceRules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "calibration_status",
+          "price_unit",
+          "price_reference",
+          "species",
+          "default_species",
+          "confidence"
+        ],
+        "title": "SpeciesConfig"
+      },
+      "TerrainOut": {
+        "properties": {
+          "xmin": {
+            "type": "number",
+            "title": "Xmin",
+            "description": "Bord ouest de la grille (Lambert-93)"
+          },
+          "ymax": {
+            "type": "number",
+            "title": "Ymax",
+            "description": "Bord nord de la grille (Lambert-93)"
+          },
+          "step": {
+            "type": "number",
+            "title": "Step",
+            "description": "Pas de la grille (m)"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "z_min": {
+            "type": "number",
+            "title": "Z Min"
+          },
+          "z_max": {
+            "type": "number",
+            "title": "Z Max"
+          },
+          "encoding": {
+            "type": "string",
+            "const": "float32-le-base64",
+            "title": "Encoding",
+            "default": "float32-le-base64"
+          },
+          "z": {
+            "type": "string",
+            "title": "Z",
+            "description": "Altitudes, float32 petit-boutiste, ligne 0 au nord, en base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "xmin",
+          "ymax",
+          "step",
+          "width",
+          "height",
+          "z_min",
+          "z_max",
+          "z"
+        ],
+        "title": "TerrainOut"
+      },
+      "TreesColumns": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "id": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Id"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y"
+          },
+          "z_ground": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Z Ground"
+          },
+          "height": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Height"
+          },
+          "crown_area_m2": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Crown Area M2"
+          },
+          "crown_diameter_m": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Crown Diameter M"
+          },
+          "regen": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Regen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "id",
+          "x",
+          "y",
+          "z_ground",
+          "height",
+          "crown_area_m2",
+          "crown_diameter_m",
+          "regen"
+        ],
+        "title": "TreesColumns",
+        "description": "Arbres en colonnes. Coordonnées Lambert-93 absolues."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VolumeModel": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "form_factor",
+            "title": "Method"
+          },
+          "f": {
+            "type": "number",
+            "title": "F"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "f"
+        ],
+        "title": "VolumeModel"
+      }
+    }
+  }
+}
