@@ -99,8 +99,8 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Export CSV des arbres et résumé imprimable
 
 ### Phase 8 — Finitions
-- [ ] Erreurs : pas de couverture LiDAR, parcelle non forestière, parcelle trop grande (limite configurable, 200 ha par défaut)
-- [ ] États de chargement, performances, accessibilité, tablette
+- [x] Erreurs : pas de couverture LiDAR, parcelle non forestière, parcelle trop grande (limite configurable, 200 ha par défaut)
+- [x] États de chargement, performances, accessibilité, tablette
 
 ## Journal des décisions par phase
 
@@ -204,3 +204,26 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - Tests : CSV (format exact), graduations, panneau de résultats sur la vraie config des essences (prix ×2 → valeur ×2, récolte, bandeau de groupe, export, impression), parcours complet panneau → WebSocket → résultats. Nouveau scénario navigateur `e2e:results`.
 - Écarts relevés en route : une attente de test erronée (« confiance faible » au lieu de « moyenne » pour 3 arbres : l'erreur était dans le test, pas dans le modèle) ; un faux défaut de mise en page que j'ai cru voir sur une capture et que la mesure des styles calculés a démenti.
 - Non fait : histogramme dans le résumé imprimé (tableaux seulement) ; mode sombre (l'interface n'en a pas).
+
+### Phase 8 — Finitions (terminée)
+- **Lecture COPC par emprise** : 0,22 s au lieu de 1,0 s pour une parcelle de 2,4 ha sur une dalle de 25 M de points, mémoire bornée (blocs de 500 m, intervalles semi-ouverts pour ne compter aucun point deux fois). Test d'égalité stricte avec la lecture complète (exécuté quand la dalle est en cache local, sinon chemin non COPC seul ; la CI n'a pas la dalle).
+- **Progression du téléchargement** (octets reçus) : l'étape « téléchargement » n'est plus figée ~40 s. Défauts corrigés au passage : un téléchargement incomplet laissait un `.part` ; deux workers auraient écrit le même fichier temporaire.
+- **Erreurs à l'écran** (vérifiées dans Chrome, `e2e:errors`) :
+  - zone trop grande (> 200 ha, `shared/config/limits.yaml`) : message et bouton désactivé avant envoi, refus 422 côté API ;
+  - pas de couverture LiDAR (zone dessinée en mer) : message, consigne, retour automatique à la carte ;
+  - parcelle non boisée ou coupée : avertissement BD Forêt avant calcul ; après calcul, « Aucun arbre de plus de 5 m repéré » (avec la régénération éventuelle) ou « Zone peu boisée » si le couvert est < 20 %. Le calcul n'est pas bloqué : la BD Forêt peut être plus ancienne que le LiDAR.
+  - Chaque code d'erreur du serveur a sa consigne (« que faire ») dans l'interface.
+- **Découpage du code** (Rolldown `codeSplitting`) : application 57 ko, React 256 ko, MapLibre 1,06 Mo, Three.js 963 ko chargé seulement avec la vue 3D. Premier essai raté et corrigé : des motifs trop larges classaient React dans le paquet Three.js (avec pnpm, les chemins contiennent les noms des dépendances pairs), ce qui faisait précharger Three.js dès l'accueil ; motifs ancrés sur le nom du paquet. Construction de production vérifiée (`vite preview`, 3D à 60 img/s).
+- **Accessibilité** (`e2e:a11y`, axe-core WCAG 2.1 A/AA) : 0 violation sur accueil, parcelle et résultats après 3 corrections (lien d'attribution distingué par la seule couleur ; carte masquée derrière la 3D encore atteignable au clavier → `inert` ; `aria-label` sans rôle sur la scène 3D). La scène 3D reste un contenu souris/toucher : ses informations sont toutes dans le panneau et l'export CSV, ce que dit son libellé accessible.
+- **Tablette** : en portrait, la barre de vue chevauchait les commandes 3D et le panneau latéral laissait 400 px à la scène. Panneau latéral seulement à partir de 1 024 px ; en dessous, carte/3D en haut et panneau en bas ; barres d'outils placées par requête de conteneur. Vérifié au toucher (fiche d'arbre épinglée, réglages accessibles), sans erreur.
+
+## Bilan et suite
+
+Tout tourne avec `docker compose up` ; vérifié à chaque phase par les tests (91 Python, 57 TypeScript) et par quatre scénarios dans un vrai Chrome.
+
+Ce qui reste ouvert, par ordre d'importance :
+1. **Calibrer les coefficients** (diamètre, volume, accroissement, prix) avec des mesures de terrain : ce sont aujourd'hui des valeurs de départ, signalées comme telles partout. C'est la limite principale de l'outil.
+2. **Calibrer la détection** des cimes (fenêtres par groupe d'essence) sur des inventaires réels ; limite connue sous ~3,5 m d'espacement (peuplements jeunes et denses).
+3. **Faire tourner la CI** sur GitHub : le workflow est écrit mais n'a jamais été exécuté (pas de dépôt distant).
+4. Mesurer la fluidité 3D sur un portable moins puissant que celui de développement (Apple M4).
+5. Étendre aux autres essences au-delà du pilote landais (correspondances BD Forêt déjà prêtes, coefficients à établir).

@@ -58,6 +58,8 @@ Pile lancée (`docker compose up`) et Google Chrome installé ; aucun navigateur
 ```bash
 pnpm --filter web e2e           # carte, recherche, estimation, vue 3D, clic, dessin
 pnpm --filter web e2e:results   # panneau de résultats, réglages, CSV, résumé imprimé en PDF
+pnpm --filter web e2e:errors    # zone trop grande, zone sans LiDAR (en mer), parcelle coupée
+pnpm --filter web e2e:a11y      # audit axe-core WCAG 2.1 A/AA des écrans clés
 pnpm --filter web perf3d        # images/s de la 3D à 50 000 et 100 000 arbres (GPU réel)
 ```
 
