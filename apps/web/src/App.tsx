@@ -41,10 +41,10 @@ export default function App() {
 
   return (
     <>
-      <div className="app-shell flex h-full flex-col-reverse md:flex-row">
+      <div className="app-shell flex h-full flex-col-reverse lg:flex-row">
         <aside
           aria-label="Parcelle"
-          className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-lichen-3 bg-lichen md:max-h-none md:shrink-0 md:border-t-0 md:border-r ${hasEstimation ? "md:w-[420px]" : "md:w-[380px]"}`}
+          className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-lichen-3 bg-lichen lg:max-h-none lg:shrink-0 lg:border-t-0 lg:border-r ${hasEstimation ? "lg:w-[420px]" : "lg:w-[380px]"}`}
         >
           <header className="flex items-center gap-2.5 px-5 pt-4 pb-3">
             <img src="/favicon.svg" alt="" className="size-7" />
@@ -61,15 +61,16 @@ export default function App() {
           </footer>
         </aside>
 
-        <main className="relative min-h-0 flex-1">
+        {/* @container : les barres d'outils se placent selon la largeur de la zone carte/3D. */}
+        <main className="@container relative min-h-0 flex-1">
           <h1 className="sr-only">Sylva, estimation de parcelles forestières</h1>
           {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
-          <div
-            className={show3d ? "pointer-events-none invisible" : undefined}
-            aria-hidden={show3d}
-          >
+          {/* inert : ni focus clavier ni exposition aux lecteurs d'écran quand la 3D est affichée. */}
+          <div className={show3d ? "invisible" : undefined} inert={show3d}>
             <MapView />
-            <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2">
+            <div
+              className={`pointer-events-none absolute inset-x-3 flex flex-col items-end gap-2 ${hasEstimation ? "top-16 @2xl:top-3" : "top-3"}`}
+            >
               <MapToolbar />
             </div>
             <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
