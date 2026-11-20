@@ -3,3 +3,4 @@ coverage
 pnpm-lock.yaml
 src/api/schema.d.ts
 src/api/openapi.json
+e2e/screenshots

@@ -27,3 +27,4 @@ data/samples/*.laz.tmp
 .DS_Store
 .idea/
 .vscode/
+apps/web/e2e/screenshots/

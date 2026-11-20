@@ -1,53 +1,43 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { mockApi, renderWithQuery } from "./test/utils";
 
-function renderApp() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <App />
-    </QueryClientProvider>,
-  );
-}
+vi.mock("./map/MapView", () => ({ MapView: () => <div data-testid="carte" /> }));
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
-  it("affiche l'avertissement d'estimation indicative", () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => new Promise(() => {})),
-    );
-    renderApp();
+  it("guide l'utilisateur et affiche l'avertissement", async () => {
+    mockApi({ "/api/health": { status: "ok", version: "0", pipeline_version: "0", services: {} } });
+    renderWithQuery(<App />);
+    expect(screen.getByRole("heading", { name: "Choisissez une parcelle" })).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent("Estimation indicative");
+    expect(screen.getByTestId("carte")).toBeInTheDocument();
+    expect(await screen.findByText("Services opérationnels")).toBeInTheDocument();
   });
 
-  it("affiche l'état des services renvoyé par l'API", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        Response.json({
-          status: "degraded",
-          version: "0.1.0",
-          pipeline_version: "0.1.0",
-          services: { database: { status: "ok" }, worker: { status: "error" } },
-        }),
-      ),
-    );
-    renderApp();
-    expect(await screen.findByText("Base de données")).toBeInTheDocument();
-    expect(screen.getByText("opérationnel")).toBeInTheDocument();
-    expect(screen.getByText("indisponible")).toBeInTheDocument();
+  it("signale un moteur de calcul indisponible", async () => {
+    mockApi({
+      "/api/health": {
+        status: "degraded",
+        version: "0",
+        pipeline_version: "0",
+        services: { database: { status: "ok" }, worker: { status: "error" } },
+      },
+    });
+    renderWithQuery(<App />);
+    expect(await screen.findByText("Indisponible : moteur de calcul")).toBeInTheDocument();
   });
 
   it("signale une API injoignable", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("", { status: 502 })),
+      vi.fn(async () => Promise.reject(new TypeError("réseau"))),
     );
-    renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("L'API ne répond pas");
+    renderWithQuery(<App />);
+    expect(
+      await screen.findByText("Le serveur Sylva ne répond pas. Vérifiez votre connexion."),
+    ).toBeInTheDocument();
   });
 });
