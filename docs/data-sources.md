@@ -11,7 +11,8 @@ Aucune clé d'API n'est nécessaire pour ces services.
 | Besoin | Service | Module | Statut |
 |---|---|---|---|
 | Parcelle par référence / par point | API Carto IGN, module cadastre | `sylva_geodata.cadastre` | ✅ OK |
-| Parcelle (alternative, par commune) | Cadastre Etalab (bundler) | — (non utilisé) | ✅ OK, gardé en secours |
+| Parcelle (secours automatique) | WFS Géoplateforme `CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle` | `sylva_geodata.cadastre` | ✅ OK, attributs identiques à API Carto |
+| Parcelle (alternative, par commune) | Cadastre Etalab (bundler) | — (non utilisé) | ✅ OK |
 | Index des dalles LiDAR HD | WFS Géoplateforme `IGNF_LIDAR-HD_METADONNEE:metadata` | `sylva_geodata.lidar` | ✅ OK |
 | Nuage de points classé (LAZ/COPC) | Téléchargement Géoplateforme (URL donnée par l'index) | `sylva_geodata.lidar` | ✅ OK, `Range` supporté |
 | MNT / MNS / MNH 0,5 m prêts à l'emploi | WMS-R Géoplateforme | `sylva_geodata.lidar` | ✅ OK |
@@ -30,6 +31,8 @@ Aucune clé d'API n'est nécessaire pour ces services.
 Pièges constatés :
 - **La section est stockée sur 2 caractères complétés par des zéros** (`0B`, pas `B`) et le numéro sur 4 chiffres (`0141`). Une requête avec `section=B` ne renvoie rien. Le client normalise (`normalize_section`, `normalize_numero`).
 - La `contenance` cadastrale diffère de la surface géométrique calculée en Lambert-93 : 24 200 m² déclarés contre 24 300 m² calculés pour la parcelle d'exemple ; écarts de −0,6 % à +1,9 % mesurés sur 4 autres parcelles d'Escource. On utilise la **surface géométrique** pour les calculs à l'hectare et on affiche la contenance à titre informatif.
+
+**Incident constaté le 20/11/2026 (≈ 22 h 30)** : API Carto a renvoyé `500 Internal Server Error` sur une requête valide, puis a de nouveau répondu normalement quelques secondes plus tard. Comme le cadastre est le point d'entrée de l'application, un **secours automatique** a été ajouté : la couche WFS Géoplateforme `CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle` porte exactement les mêmes attributs (`idu`, `code_insee`, `section`, `numero`, `nom_com`, `contenance`). `FallbackCadastre` interroge API Carto, bascule sur le WFS en cas d'erreur et **journalise chaque bascule** (niveau WARNING). Par référence : `CQL_FILTER=code_insee='40094' AND section='0B' AND numero='0141'` ; par point : BBOX minuscule autour du point (axes lat, lon en EPSG:4326 / WFS 2.0) puis filtrage « le polygone contient le point » (la BBOX renvoie aussi les parcelles voisines).
 
 Alternative non utilisée : cadastre Etalab, `https://cadastre.data.gouv.fr/bundler/cadastre-etalab/communes/{insee}/geojson/parcelles` (toute la commune, ~0,5 Mo pour Escource). Utile en secours si API Carto tombe ; non implémenté pour l'instant (option la plus simple d'abord).
 
@@ -89,6 +92,8 @@ Alternative non utilisée : cadastre Etalab, `https://cadastre.data.gouv.fr/bund
 | `CADASTRALPARCELS.PARCELLAIRE_EXPRESS` | `PCI vecteur` (surimpression) ou `normal` | `image/png` |
 
 Les capacités annoncent `PM_0_19` ; `PM` fonctionne aussi. CORS : `Access-Control-Allow-Origin: *`, le front peut appeler directement.
+
+Le cadastre WMTS est **orange vif (#FF8000) dans les deux styles** (`normal` et `PCI vecteur`). Sur la photo aérienne il se confond avec une sélection colorée : le front le désature et l'éclaircit côté MapLibre (`raster-saturation: -1`, `raster-brightness-min: 0.55`), ce qui donne un trait gris clair.
 
 ## Jeu d'exemple hors ligne
 

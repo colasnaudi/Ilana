@@ -72,3 +72,71 @@ def test_offline_cadastre():
     lon, lat = parcel.geometry["coordinates"][0][0][0]
     assert client.at(lon, lat) is not None
     assert client.at(2.35, 48.85) is None
+
+
+# --- Secours WFS ---
+from shapely.geometry import shape as _shape  # noqa: E402
+from sylva_geodata.cadastre import FallbackCadastre, GeoplateformeWfsCadastre  # noqa: E402
+
+
+def _sample_point():
+    import json as _json
+
+    g = _json.loads((SAMPLES / SAMPLE_IDU / "parcel.geojson").read_text())["geometry"]
+    p = _shape(g).representative_point()
+    return p.x, p.y
+
+
+def test_wfs_at_keeps_only_parcel_covering_point(settings, recorder):
+    transport, calls = recorder(
+        lambda r: httpx.Response(200, json=load_fixture("wfs_parcelle_bbox.json"))
+    )
+    lon, lat = _sample_point()
+    p = GeoplateformeWfsCadastre(settings, transport).at(lon, lat)
+    assert p is not None and p.idu == SAMPLE_IDU
+    assert calls[0].url.params["TYPENAMES"] == "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle"
+
+
+def test_wfs_search_uses_normalized_cql(settings, recorder):
+    transport, calls = recorder(
+        lambda r: httpx.Response(200, json=load_fixture("wfs_parcelle_bbox.json"))
+    )
+    GeoplateformeWfsCadastre(settings, transport).search("40094", "b", "141")
+    assert "section='0B'" in calls[0].url.params["CQL_FILTER"]
+    assert "numero='0141'" in calls[0].url.params["CQL_FILTER"]
+
+
+def test_fallback_switches_on_primary_failure(settings, recorder, caplog):
+    down, _ = recorder(lambda r: httpx.Response(500, text="erreur"))
+    wfs, wfs_calls = recorder(
+        lambda r: httpx.Response(200, json=load_fixture("wfs_parcelle_bbox.json"))
+    )
+    client = FallbackCadastre(
+        ApiCartoCadastre(settings, down), GeoplateformeWfsCadastre(settings, wfs)
+    )
+    lon, lat = _sample_point()
+    with caplog.at_level("WARNING"):
+        assert client.at(lon, lat).idu == SAMPLE_IDU
+    assert len(wfs_calls) == 1
+    assert "bascule sur le WFS" in caplog.text
+
+
+def test_fallback_not_used_when_primary_answers(settings, recorder):
+    ok, _ = recorder(
+        lambda r: httpx.Response(200, json=load_fixture("apicarto_parcelle_40094_0B_0141.json"))
+    )
+    wfs, wfs_calls = recorder(lambda r: httpx.Response(500))
+    client = FallbackCadastre(
+        ApiCartoCadastre(settings, ok), GeoplateformeWfsCadastre(settings, wfs)
+    )
+    assert client.search("40094", "B", "141").idu == SAMPLE_IDU
+    assert wfs_calls == []
+
+
+def test_fallback_both_down_raises(settings, recorder):
+    down, _ = recorder(lambda r: httpx.Response(503))
+    client = FallbackCadastre(
+        ApiCartoCadastre(settings, down), GeoplateformeWfsCadastre(settings, down)
+    )
+    with pytest.raises(SourceError, match="secours"):
+        client.search("40094", "B", "141")

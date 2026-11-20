@@ -5,6 +5,7 @@ Voir docs/data-sources.md.
 """
 
 import json
+import logging
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -14,6 +15,9 @@ from shapely.geometry import Point, shape
 
 from sylva_geodata.http import SourceError, make_client
 from sylva_geodata.settings import GeodataSettings
+
+log = logging.getLogger(__name__)
+WFS_PARCEL_LAYER = "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle"
 
 
 class Parcel(BaseModel):
@@ -95,6 +99,74 @@ class ApiCartoCadastre:
         return found[0] if found else None
 
 
+class GeoplateformeWfsCadastre:
+    """Même donnée (Parcellaire Express) via le WFS Géoplateforme : attributs identiques à
+    API Carto. Sert de secours quand API Carto est indisponible."""
+
+    def __init__(self, settings: GeodataSettings, transport: httpx.BaseTransport | None = None):
+        self._url = settings.geopf_wfs_url
+        self._client = make_client(settings.http_timeout_s, transport)
+
+    def _get(self, extra: dict[str, str]) -> list[dict]:
+        params = {
+            "SERVICE": "WFS",
+            "VERSION": "2.0.0",
+            "REQUEST": "GetFeature",
+            "TYPENAMES": WFS_PARCEL_LAYER,
+            "OUTPUTFORMAT": "application/json",
+            "COUNT": "20",
+            **extra,
+        }
+        try:
+            r = self._client.get(self._url, params=params)
+            r.raise_for_status()
+            return r.json().get("features", [])
+        except (httpx.HTTPError, ValueError) as exc:
+            raise SourceError(f"WFS cadastre : {exc}") from exc
+
+    def search(self, insee: str, section: str, numero: str) -> Parcel | None:
+        cql = (
+            f"code_insee='{normalize_insee(insee)}' AND section='{normalize_section(section)}' "
+            f"AND numero='{normalize_numero(numero)}'"
+        )
+        feats = self._get({"CQL_FILTER": cql})
+        return _feature_to_parcel(feats[0]) if feats else None
+
+    def at(self, lon: float, lat: float) -> Parcel | None:
+        d = 1e-6  # BBOX minuscule autour du point (axes lat, lon en EPSG:4326 / WFS 2.0)
+        bbox = f"{lat - d},{lon - d},{lat + d},{lon + d},urn:ogc:def:crs:EPSG::4326"
+        pt = Point(lon, lat)
+        for f in self._get({"BBOX": bbox}):
+            if f.get("geometry") and shape(f["geometry"]).covers(pt):
+                return _feature_to_parcel(f)
+        return None
+
+
+class FallbackCadastre:
+    """Interroge la source principale, puis la source de secours en cas d'indisponibilité.
+    Chaque bascule est journalisée (pas de contournement silencieux)."""
+
+    def __init__(self, primary: CadastreClient, secondary: CadastreClient):
+        self._primary = primary
+        self._secondary = secondary
+
+    def _call(self, name: str, *args):
+        try:
+            return getattr(self._primary, name)(*args)
+        except SourceError as exc:
+            log.warning("Cadastre principal indisponible (%s) : bascule sur le WFS", exc)
+            try:
+                return getattr(self._secondary, name)(*args)
+            except SourceError as exc2:
+                raise SourceError(f"{exc} ; secours : {exc2}") from exc2
+
+    def search(self, insee: str, section: str, numero: str) -> Parcel | None:
+        return self._call("search", insee, section, numero)
+
+    def at(self, lon: float, lat: float) -> Parcel | None:
+        return self._call("at", lon, lat)
+
+
 class OfflineCadastre:
     """Cherche dans les parcelles des jeux d'exemple (data/samples/*/parcel.geojson)."""
 
@@ -116,4 +188,4 @@ class OfflineCadastre:
 def make_cadastre_client(settings: GeodataSettings) -> CadastreClient:
     if settings.offline:
         return OfflineCadastre(settings.samples_dir)
-    return ApiCartoCadastre(settings)
+    return FallbackCadastre(ApiCartoCadastre(settings), GeoplateformeWfsCadastre(settings))

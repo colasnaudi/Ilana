@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -15,6 +16,7 @@ from api.deps import get_bdforet, get_cadastre, get_geocoder, get_species_config
 from api.errors import api_error
 from api.schemas import ForestCoverOut, GeocodeOut, GeometryIn, ParcelOut
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["parcelles"])
 FOREST_MIN_SHARE = 0.5
 
@@ -32,8 +34,20 @@ def _out(p: Parcel) -> ParcelOut:
     )
 
 
-def _source_error(exc: SourceError):
-    return api_error(502, "source_unavailable", f"Service de données indisponible : {exc}")
+SOURCE_MESSAGES = {
+    "cadastre": "Le service du cadastre de l'IGN ne répond pas pour le moment. "
+    "Réessayez dans quelques minutes.",
+    "bdforet": "La BD Forêt de l'IGN ne répond pas pour le moment. "
+    "Réessayez dans quelques minutes.",
+    "geocode": "La recherche d'adresse de l'IGN ne répond pas pour le moment. "
+    "Réessayez dans quelques minutes.",
+}
+
+
+def _source_error(exc: SourceError, source: str):
+    """Message clair pour l'utilisateur ; le détail technique reste dans les journaux."""
+    log.warning("Source %s indisponible : %s", source, exc)
+    return api_error(502, "source_unavailable", SOURCE_MESSAGES[source])
 
 
 @router.get("/parcels/search", response_model=ParcelOut)
@@ -48,7 +62,7 @@ async def search_parcel(
     except ValueError as exc:
         raise api_error(422, "invalid_reference", str(exc)) from exc
     except SourceError as exc:
-        raise _source_error(exc) from exc
+        raise _source_error(exc, "cadastre") from exc
     if p is None:
         raise api_error(404, "parcel_not_found", "Aucune parcelle ne correspond à cette référence.")
     return _out(p)
@@ -63,7 +77,7 @@ async def parcel_at(
     try:
         p = await run_in_threadpool(cadastre.at, lon, lat)
     except SourceError as exc:
-        raise _source_error(exc) from exc
+        raise _source_error(exc, "cadastre") from exc
     if p is None:
         raise api_error(404, "parcel_not_found", "Aucune parcelle cadastrale à cet endroit.")
     return _out(p)
@@ -82,7 +96,7 @@ async def forest_cover(
     try:
         cover = await run_in_threadpool(bdforet.cover, geom)
     except SourceError as exc:
-        raise _source_error(exc) from exc
+        raise _source_error(exc, "bdforet") from exc
     code = species_for_bdforet(species, cover.dominant_essence)
     return ForestCoverOut(
         cover=cover,
@@ -102,5 +116,5 @@ async def geocode(
     try:
         res = await run_in_threadpool(geocoder.search, q, index, limit)
     except SourceError as exc:
-        raise _source_error(exc) from exc
+        raise _source_error(exc, "geocode") from exc
     return [GeocodeOut(**r.model_dump()) for r in res]

@@ -195,3 +195,22 @@ def test_openapi_lists_routes(client, path):
     paths = json.loads(client.get(path).text)["paths"]
     for p in ("/parcels/search", "/parcels/at", "/estimations", "/config/species"):
         assert p in paths
+
+
+def test_source_outage_message_is_plain_language(client):
+    from api.deps import get_cadastre
+    from sylva_geodata.http import SourceError
+
+    class Down:
+        def search(self, *a):
+            raise SourceError("Server error '500 Internal Server Error' for url 'https://…'")
+
+        at = search
+
+    client.app.dependency_overrides[get_cadastre] = lambda: Down()
+    r = client.get("/parcels/search", params=SAMPLE_REF)
+    assert r.status_code == 502
+    detail = r.json()["detail"]
+    assert detail["code"] == "source_unavailable"
+    assert "cadastre de l'IGN ne répond pas" in detail["message"]
+    assert "500" not in detail["message"] and "http" not in detail["message"]
