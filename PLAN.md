@@ -57,14 +57,14 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Tests des clients avec réponses enregistrées (pas de réseau en CI)
 
 ### Phase 2 — Pipeline
-- [ ] Config YAML `apps/worker/config/pipeline.yaml` + essences
-- [ ] Emprise et découpe des points
-- [ ] MNT (classe 2, 0,5 m, interpolation des trous), MNS, MNH (lissage, pits)
-- [ ] Détection des cimes (fenêtre variable selon la hauteur), segmentation watershed
-- [ ] Attributs par arbre, découpe à la parcelle, lots de diffusion
-- [ ] MNT sous-échantillonné pour la 3D
-- [ ] CLI `python -m worker.cli process --parcel ... --out ...`
-- [ ] Tests sur MNH synthétique (≥ 90 % des arbres retrouvés), test de bout en bout sur l'échantillon
+- [x] Config YAML `apps/worker/config/pipeline.yaml` + essences
+- [x] Emprise et découpe des points
+- [x] MNT (classe 2, 0,5 m, interpolation des trous), MNS, MNH (lissage, pits)
+- [x] Détection des cimes (fenêtre variable selon la hauteur), segmentation watershed
+- [x] Attributs par arbre, découpe à la parcelle, lots de diffusion
+- [x] MNT sous-échantillonné pour la 3D
+- [x] CLI `python -m worker.cli process --parcel ... --out ...`
+- [x] Tests sur MNH synthétique (≥ 90 % des arbres retrouvés), test de bout en bout sur l'échantillon
 
 ### Phase 3 — Estimation
 - [ ] Config par essence (hauteur→diamètre, cubage, table de production, prix) avec sources ou mention « placeholder » / « à calibrer »
@@ -121,3 +121,19 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - Pas de nuage synthétique : un échantillon réel est disponible. Les tests du pipeline (phase 2) utiliseront un MNH synthétique comme demandé.
 - **Tests sans réseau** : réponses réelles enregistrées dans `packages/geodata/tests/fixtures/`, injectées via `httpx.MockTransport`.
 - Cadastre Etalab vérifié mais non implémenté (API Carto suffit) ; documenté comme secours.
+
+### Phase 2 — Pipeline (terminée)
+- **Rastérisation en flux** : les points sont lus par blocs de 2 M et accumulés par cellule (somme/compte sol, max MNS) ; le nuage n'est jamais entièrement en mémoire (~60 M points pour 200 ha).
+- **MNT** : moyenne des points sol par cellule, trous interpolés par TIN (LinearNDInterpolator) construit sur les seuls bords des trous, plus proche voisin au-delà. **Écart avec le MNT IGN : RMSE 4,8 cm** sur l'échantillon.
+- **MNS** : max des classes 2-5 (bâtiments exclus), cellules vides comblées par le max des voisines (2 itérations) puis par le MNT.
+- **MNH** : MNS − MNT écrêté à [0, 60 m], creux > 2 m sous la médiane 3×3 comblés, lissage gaussien σ = 0,5 m pour la détection ; la hauteur des arbres est lue sur le MNH **non lissé**. Corrélation avec le MNH IGN : 0,905 (écarts en bordure de houppiers).
+- **Grille alignée sur celle de l'IGN** (bords à .25/.75) : comparaison pixel à pixel possible, et chemin « raster IGN » sans rééchantillonnage.
+- **Détection** : maxima locaux à fenêtre circulaire dont le rayon dépend de la hauteur du pixel (`a + b·h`, par groupe résineux/feuillus) ; plateaux réduits à un pixel. Détection dès 2 m ; les arbres de 2 à 5 m sont marqués `regen` et exclus des comptages d'arbres.
+- **Segmentation** : watershed sur −MNH lissé, masque ≥ 2 m, puis exclusion des pixels < 0,5 × hauteur de la cime.
+- **Traitement par blocs** de 200 m avec 12 m de recouvrement : chaque bloc produit ses arbres et les diffuse aussitôt (lots ≤ 2 000) ; seules les cimes du cœur de bloc sont gardées (pas de doublon).
+- **Deux sources** : `cloud` (référence) et `raster` (MNT/MNS IGN). Sur l'échantillon : 1 102 contre 978 arbres (−11 %).
+- **Résultat échantillon** (Escource, 2,43 ha) : 1 102 arbres, 454 tiges/ha, hauteur moyenne 15,8 m, max 20,6 m, couvert 75 %, houppier médian 4,3 m ; < 1 s de calcul. Contrôle visuel du recouvrement cimes/houppiers satisfaisant.
+- **Tests synthétiques** : rappel et précision de 100 % sur grilles de 6 m et 4,5 m ; 93 % avec 0,5 m de bruit.
+- **Limite connue** : peuplements très serrés. Rappel 67 % à 3,5 m d'espacement, 46 % à 3 m (précision 100 %) : les cimes trop proches fusionnent. Cela concerne les jeunes peuplements non éclaircis (> 1 000 tiges/ha). À intégrer dans l'indicateur de confiance (phase 3) et à calibrer (coefficients `window` marqués placeholder).
+- Erreurs métier typées (`ParcelTooLargeError`, `NoLidarCoverageError`, `NoGroundPointsError`) avec un code stable pour l'API.
+- CLI : `python -m worker.cli process --parcel <geojson | IDU | INSEE:SECTION:NUMERO> --out DIR [--offline] [--source cloud|raster]` → `trees.csv`, `dtm.tif`, `chm.tif`, `terrain.npz`, `summary.json`.
