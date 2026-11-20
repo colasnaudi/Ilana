@@ -24,7 +24,6 @@ def test_cli_ping(capsys):
     assert json.loads(capsys.readouterr().out)["pong"] == "ok"
 
 
-def test_cli_process_requires_args():
-    parser = cli.build_parser()
-    args = parser.parse_args(["process", "--parcel", "p.geojson", "--out", "out"])
-    assert args.command == "process"
+def test_cli_process_parses_args():
+    args = cli.build_parser().parse_args(["process", "--parcel", "p.geojson", "--out", "out"])
+    assert args.command == "process" and args.source == "cloud"
