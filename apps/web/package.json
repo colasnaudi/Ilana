@@ -11,9 +11,11 @@
     "format": "prettier --write .",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "gen:api": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts"
+    "gen:api": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts --default-non-nullable false && prettier --write src/api/schema.d.ts",
+    "e2e": "node e2e/map.e2e.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.108.2",
@@ -40,6 +42,7 @@
     "globals": "^17.14.0",
     "happy-dom": "^21.0.4",
     "openapi-typescript": "^7.13.0",
+    "playwright-core": "^1.65.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",

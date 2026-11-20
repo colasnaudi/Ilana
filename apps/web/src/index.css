@@ -1,19 +1,24 @@
 @import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
 
-/* Palette forêt : tons d'aiguilles de pin, d'écorce et de sable landais. */
+/*
+ * Palette tirée de la forêt landaise : ombre du pin (texte), lichen (panneaux, froid et clair),
+ * résine (unique accent : parcelle sélectionnée et action principale), mousse (secondaire),
+ * écorce brûlée (erreurs). Contrastes vérifiés AA sur le fond lichen.
+ */
 @theme {
-  --color-pin-950: #0f1f17;
-  --color-pin-900: #1f3a2b;
-  --color-pin-700: #2f5a40;
-  --color-pin-500: #4f8a5f;
-  --color-pin-200: #c9d8b6;
-  --color-pin-50: #f2f5ec;
-  --color-ecorce-700: #6b4a2f;
-  --color-ecorce-500: #9a6b43;
-  --color-sable-100: #f6f1e4;
-  --color-sable-200: #ece3cc;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --color-ombre: #14251c;
+  --color-ombre-2: #2b3d32;
+  --color-lichen: #e9eee6;
+  --color-lichen-2: #dce4d7;
+  --color-lichen-3: #c7d2c1;
+  --color-resine: #f0a92b;
+  --color-resine-2: #f6c66b;
+  --color-mousse: #4a6645;
+  --color-ecorce: #a63d28;
+  --font-sans:
+    "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
 }
 
 html,
@@ -23,7 +28,39 @@ body,
 }
 
 body {
-  background: var(--color-sable-100);
-  color: var(--color-pin-950);
+  background: var(--color-lichen);
+  color: var(--color-ombre);
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-resine);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Contrôles MapLibre accordés à la palette */
+.maplibregl-ctrl-group {
+  border-radius: 6px;
+  box-shadow: none !important;
+  border: 1px solid var(--color-lichen-3);
+}
+.maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--color-lichen) 85%, transparent);
+  border-color: var(--color-ombre);
+  color: var(--color-ombre);
 }

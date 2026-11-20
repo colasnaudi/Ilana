@@ -1,12 +1,9 @@
 export function Disclaimer() {
   return (
-    <p
-      role="note"
-      className="rounded-md border border-ecorce-500/30 bg-sable-200/60 px-4 py-3 text-sm text-ecorce-700"
-    >
-      <strong className="font-semibold">Estimation indicative.</strong> Les résultats sont calculés
-      automatiquement à partir de données publiques et de coefficients à calibrer. Ils ne remplacent
-      pas une expertise forestière.
+    <p role="note" className="text-xs leading-relaxed text-mousse">
+      <strong className="font-semibold text-ombre">Estimation indicative.</strong> Calculée
+      automatiquement à partir des relevés LiDAR de l'IGN, de la BD Forêt et de coefficients encore
+      à calibrer. Elle ne remplace pas l'avis d'un expert forestier.
     </p>
   );
 }

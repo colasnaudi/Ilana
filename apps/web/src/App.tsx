@@ -1,47 +1,44 @@
 import { Disclaimer } from "./components/Disclaimer";
+import { DrawingHelp, MapToolbar } from "./components/MapToolbar";
+import { Notice } from "./components/Notice";
+import { ParcelPanel } from "./components/ParcelPanel";
+import { SearchBox } from "./components/SearchBox";
 import { ServiceStatusList } from "./components/ServiceStatusList";
+import { MapView } from "./map/MapView";
 
 export default function App() {
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="bg-pin-900 text-pin-50">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4 sm:px-6">
-          <img src="/favicon.svg" alt="" className="size-8" />
-          <span className="font-serif text-2xl tracking-wide">Sylva</span>
-          <span className="ml-auto hidden text-sm text-pin-200 sm:block">
-            Estimation de parcelles forestières
-          </span>
+    <div className="flex h-full flex-col-reverse md:flex-row">
+      <aside
+        aria-label="Parcelle"
+        className="relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-lichen-3 bg-lichen md:max-h-none md:w-[380px] md:shrink-0 md:border-t-0 md:border-r"
+      >
+        <header className="flex items-center gap-2.5 px-5 pt-4 pb-3">
+          <img src="/favicon.svg" alt="" className="size-7" />
+          <span className="text-xl font-semibold tracking-tight">Sylva</span>
+          <span className="ml-auto text-sm text-mousse">Estimer une forêt</span>
+        </header>
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5">
+          <SearchBox />
+          <ParcelPanel />
         </div>
-      </header>
-
-      <main className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_20rem]">
-        <section className="space-y-5">
-          <h1 className="font-serif text-4xl leading-tight text-pin-900 sm:text-5xl">
-            Que vaut votre forêt sur pied&nbsp;?
-          </h1>
-          <p className="max-w-prose text-lg text-pin-950/80">
-            Sélectionnez une parcelle cadastrale : Sylva compte les arbres à partir du LiDAR HD de
-            l'IGN, mesure leur hauteur, estime le volume de bois, l'accroissement annuel et une
-            fourchette de valeur, puis vous montre la parcelle en 3D.
-          </p>
-          <p className="text-sm text-pin-700">
-            Zone pilote : massif landais, pin maritime. La carte et la scène 3D arrivent dans les
-            prochaines étapes.
-          </p>
+        <footer className="space-y-2 border-t border-lichen-3 px-5 py-3">
           <Disclaimer />
-        </section>
-
-        <aside className="h-fit rounded-xl border border-pin-900/10 bg-white/70 p-5 shadow-sm">
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-pin-700 uppercase">
-            État des services
-          </h2>
           <ServiceStatusList />
-        </aside>
-      </main>
+        </footer>
+      </aside>
 
-      <footer className="border-t border-pin-900/10 py-4 text-center text-xs text-pin-700">
-        Données : IGN (LiDAR HD, BD Forêt, cadastre) — Licence Ouverte Etalab
-      </footer>
+      <main className="relative min-h-0 flex-1">
+        <h1 className="sr-only">Sylva, estimation de parcelles forestières</h1>
+        <MapView />
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2 md:items-end">
+          <MapToolbar />
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
+          <DrawingHelp />
+          <Notice />
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,49 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchHealth } from "../api/client";
 
-const LABELS: Record<string, string> = {
-  database: "Base de données",
-  redis: "File de traitement",
-  worker: "Moteur de calcul",
-};
-
-function Dot({ ok }: { ok: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={`inline-block size-2.5 rounded-full ${ok ? "bg-pin-500" : "bg-ecorce-500"}`}
-    />
-  );
-}
-
+/** Témoin discret de l'état des services (pied du panneau). */
 export function ServiceStatusList() {
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, error } = useQuery({
     queryKey: ["health"],
     queryFn: fetchHealth,
-    refetchInterval: 10_000,
+    refetchInterval: 15_000,
   });
-
-  if (isPending) return <p className="text-sm text-pin-700">Vérification des services…</p>;
-  if (isError)
-    return (
-      <p className="text-sm text-ecorce-700" role="alert">
-        L'API ne répond pas. Vérifiez que les services sont démarrés.
-      </p>
-    );
-
+  if (isPending) return null;
+  const ok = !isError && data.status === "ok";
+  const down = isError
+    ? error.message
+    : Object.entries(data.services)
+        .filter(([, s]) => s.status !== "ok")
+        .map(
+          ([k]) =>
+            ({ database: "base de données", redis: "file de calcul", worker: "moteur de calcul" })[
+              k
+            ] ?? k,
+        )
+        .join(", ");
   return (
-    <ul className="divide-y divide-pin-900/10" aria-label="État des services">
-      {Object.entries(data.services).map(([key, s]) => (
-        <li key={key} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-          <span className="flex items-center gap-2.5">
-            <Dot ok={s.status === "ok"} />
-            {LABELS[key] ?? key}
-          </span>
-          <span className={s.status === "ok" ? "text-pin-700" : "text-ecorce-700"}>
-            {s.status === "ok" ? "opérationnel" : "indisponible"}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <p className="flex items-center gap-2 text-xs text-mousse" role="status">
+      <span aria-hidden className={`size-2 rounded-full ${ok ? "bg-mousse" : "bg-ecorce"}`} />
+      {ok ? "Services opérationnels" : isError ? down : `Indisponible : ${down}`}
+    </p>
   );
 }
