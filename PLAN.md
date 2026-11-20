@@ -93,10 +93,10 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - [x] Apparition progressive par lots WebSocket ; 50 000 arbres fluides
 
 ### Phase 7 — Résultats et paramètres
-- [ ] Indicateurs, histogramme des hauteurs, catégories de diamètre, fourchette de valeur
-- [ ] Curseurs (prix, prélèvement, essence, âge) avec recalcul instantané
-- [ ] Confiance + avertissement « estimation indicative »
-- [ ] Export CSV des arbres et résumé imprimable
+- [x] Indicateurs, histogramme des hauteurs, catégories de diamètre, fourchette de valeur
+- [x] Curseurs (prix, prélèvement, essence, âge) avec recalcul instantané
+- [x] Confiance + avertissement « estimation indicative »
+- [x] Export CSV des arbres et résumé imprimable
 
 ### Phase 8 — Finitions
 - [ ] Erreurs : pas de couverture LiDAR, parcelle non forestière, parcelle trop grande (limite configurable, 200 ha par défaut)
@@ -192,3 +192,15 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **Erreurs de mesure corrigées en route** : une première mesure du survol visait la carte MapLibre (deux canevas sur la page) ; une autre mesurait les images par seconde pendant la diffusion. Les chiffres ci-dessus sont ceux des mesures corrigées.
 - **Fiabilité des sources** : nouvelle erreur passagère IGN (WFS BD Forêt). Tous les clients JSON refont un essai sur 5xx / réponse illisible. Le scénario navigateur classe désormais les échecs de chargement : tuiles IGN absentes et sources IGN indisponibles (502 de l'API avec message clair) sont signalées sans faire échouer le scénario ; tout le reste le fait échouer.
 - Tests : tampon d'arbres, couleurs, terrain (décodage, interpolation), géométries, limitation des recalculs ; parcours panneau → WebSocket → tampon 3D.
+
+### Phase 7 — Résultats, réglages, exports (terminée)
+- **Ordre du panneau** pensé pour un propriétaire : fourchette de valeur en tête (valeur centrale et par hectare, récolte si un taux est choisi), puis confiance (niveau, motifs, rappel « coefficients à calibrer »), indicateurs (arbres et tiges/ha, hauteur moyenne, H0, diamètre moyen, surface terrière, volume et volume/ha, accroissement avec classe de fertilité ou « classe par défaut »), histogramme des hauteurs, volume par catégorie de diamètre, réglages, exports. Montants arrondis à la centaine (au millier au-delà de 100 000 €) : une précision à l'euro serait trompeuse.
+- **Recalcul instantané** côté client par le modèle TS (le même que Python, parité vérifiée) : essence, âge, facteur de prix (50 à 200 % des barèmes), barèmes bas/central/haut éditables par catégorie, taux de prélèvement. Mesuré dans Chrome : prix ×1,5 → valeur mise à jour en ~20 ms (1 103 arbres).
+- **Changement de groupe d'essence** : passer de résineux à feuillus change la fenêtre de détection des cimes. Le panneau le dit et propose « Relancer le repérage » (nouvelle estimation, nouveau run via le cache par groupe) au lieu de laisser croire que le comptage reste valable.
+- **Graphiques** (règles dataviz) : une seule série chacun, donc pas de légende (le titre nomme la série) ; couleur des marques `#2f7a4f` choisie avec le validateur (le vert mousse de l'interface échouait au plancher de saturation et se lisait gris) ; colonnes ≤ 24 px, 2 px d'écart, extrémité arrondie 4 px, base carrée, grille d'un trait clair ; infobulle au survol et au clavier ; tableau « Voir le tableau » pour chaque graphique. Les classes de hauteur vides en tête sont retirées de l'axe.
+- **Export CSV** pour tableur français : séparateur `;`, virgule décimale, BOM UTF-8 (accents dans Excel), avertissement en première ligne ; colonnes : numéro, coordonnées Lambert-93, altitude du sol, hauteur, largeur de houppier, régénération, diamètre, volume, catégorie, valeur centrale.
+- **Résumé imprimable** : feuille de style d'impression, seul le résumé est imprimé ; avertissement encadré en tête, valeur, confiance, indicateurs, tableau par catégorie, hypothèses (essence, âge, prix, date et densité du LiDAR, sources et licence). Vérifié en générant le PDF avec Chrome.
+- Panneau élargi à 420 px quand des résultats sont affichés.
+- Tests : CSV (format exact), graduations, panneau de résultats sur la vraie config des essences (prix ×2 → valeur ×2, récolte, bandeau de groupe, export, impression), parcours complet panneau → WebSocket → résultats. Nouveau scénario navigateur `e2e:results`.
+- Écarts relevés en route : une attente de test erronée (« confiance faible » au lieu de « moyenne » pour 3 arbres : l'erreur était dans le test, pas dans le modèle) ; un faux défaut de mise en page que j'ai cru voir sur une capture et que la mesure des styles calculés a démenti.
+- Non fait : histogramme dans le résumé imprimé (tableaux seulement) ; mode sombre (l'interface n'en a pas).

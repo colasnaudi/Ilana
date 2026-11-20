@@ -51,6 +51,18 @@ uv run python -m worker.cli process --parcel 40094:B:141 --out sortie/ --offline
 uv run python -m worker.cli process --parcel parcelle.geojson --out sortie/ --source raster
 ```
 
+## Vérifications dans un vrai navigateur
+
+Pile lancée (`docker compose up`) et Google Chrome installé ; aucun navigateur n'est téléchargé (playwright-core pilote le Chrome local, chemin modifiable avec `CHROME_PATH`) :
+
+```bash
+pnpm --filter web e2e           # carte, recherche, estimation, vue 3D, clic, dessin
+pnpm --filter web e2e:results   # panneau de résultats, réglages, CSV, résumé imprimé en PDF
+pnpm --filter web perf3d        # images/s de la 3D à 50 000 et 100 000 arbres (GPU réel)
+```
+
+Captures et fichiers produits dans `apps/web/e2e/screenshots/` (ignoré par git). Ces scénarios ont besoin du réseau (services IGN) : ils ne tournent pas en CI.
+
 ## API
 
 Voir [`docs/api.md`](docs/api.md) : routes, cache, format binaire des arbres, événements WebSocket.
