@@ -14,7 +14,9 @@ Prérequis : Docker avec Docker Compose v2.
 docker compose up --build
 ```
 
-Puis ouvrir <http://localhost:5173>. Le panneau « État des services » doit afficher les trois services comme opérationnels.
+Puis ouvrir <http://localhost:5173> : la page d'accueil. L'application (carte, estimation, 3D, « Mes parcelles ») est sous `/carte` ; son pied de panneau doit afficher « Services opérationnels ».
+
+En production, le serveur statique doit renvoyer `index.html` pour `/carte` (repli d'application monopage), comme le font `vite` et `vite preview`.
 
 | Service | URL / port | Rôle |
 |---|---|---|
@@ -53,13 +55,14 @@ uv run python -m worker.cli process --parcel parcelle.geojson --out sortie/ --so
 
 ## Vérifications dans un vrai navigateur
 
-Pile lancée (`docker compose up`) et Google Chrome installé ; aucun navigateur n'est téléchargé (playwright-core pilote le Chrome local, chemin modifiable avec `CHROME_PATH`) :
+Ils visent `http://localhost:5173/carte` (modifiable avec `SYLVA_URL`). Pile lancée (`docker compose up`) et Google Chrome installé ; aucun navigateur n'est téléchargé (playwright-core pilote le Chrome local, chemin modifiable avec `CHROME_PATH`) :
 
 ```bash
 pnpm --filter web e2e           # carte, recherche, estimation, vue 3D, clic, dessin
 pnpm --filter web e2e:results   # panneau de résultats, réglages, CSV, résumé imprimé en PDF
 pnpm --filter web e2e:errors    # zone trop grande, zone sans LiDAR (en mer), parcelle coupée
-pnpm --filter web e2e:a11y      # audit axe-core WCAG 2.1 A/AA des écrans clés
+pnpm --filter web e2e:portfolio # page d'accueil, Mes parcelles : ajout, total, CSV, rechargement, réouverture
+pnpm --filter web e2e:a11y      # audit axe-core WCAG 2.1 A/AA : accueil, carte, parcelle, résultats, Mes parcelles
 pnpm --filter web perf3d        # images/s de la 3D à 50 000 et 100 000 arbres (GPU réel)
 ```
 
