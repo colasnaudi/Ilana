@@ -7,6 +7,7 @@ import {
   type EstimationRequest,
 } from "../api/client";
 import type { EstimationResult, PriceRange, SpeciesConfig } from "../estimation";
+import { SaveToPortfolio } from "../components/Portfolio";
 import { useLiveEstimate } from "../hooks/useLiveEstimate";
 import { nf } from "../lib/labels";
 import { treeBuffer, useSession } from "../session";
@@ -274,7 +275,13 @@ export function ResultsPanel() {
   const bars = useMemo(() => (r ? categoryBars(r, cfg) : []), [r, cfg]);
   const summary = useSession((s) => s.stream?.result?.summary ?? null);
   if (!r || !cfg) return <p className="text-sm text-ink-muted">Calcul des indicateurs…</p>;
-  if (r.tree_count === 0) return <NoTrees regen={summary?.regen_count ?? 0} />;
+  if (r.tree_count === 0)
+    return (
+      <div className="space-y-4">
+        <NoTrees regen={summary?.regen_count ?? 0} />
+        <SaveToPortfolio r={r} />
+      </div>
+    );
   const harvest = r.harvest;
   const sparse = summary ? summary.canopy_cover < SPARSE_COVER : false;
 
@@ -295,6 +302,8 @@ export function ResultsPanel() {
           </p>
         )}
       </section>
+
+      <SaveToPortfolio r={r} />
 
       {sparse && summary && (
         <p role="note" className="rounded-md border border-danger/40 px-3 py-2 text-sm">

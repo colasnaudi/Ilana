@@ -19,6 +19,7 @@ import {
   type PolygonGeometry,
   type Position,
 } from "../lib/geo";
+import { usePortfolio } from "../portfolio";
 import { useStore } from "../store";
 import { ATTRIBUTION, IGN, INITIAL_VIEW, MIN_SELECT_ZOOM } from "./ign";
 
@@ -27,6 +28,7 @@ setWorkerUrl(workerUrl);
 // Tokens Ilana : résine (seul signal chaud, visible sur l'orthophoto) et night.
 const RESIN = "#e89a55";
 const SHADE = "#0e1d15";
+const SAVED = "#c9f27b";
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
 
 /** Polygone « monde » percé des contours extérieurs de la sélection. */
@@ -64,6 +66,7 @@ export function MapView() {
   const mapRef = useRef<MlMap | null>(null);
   const basemap = useStore((s) => s.basemap);
   const selection = useStore((s) => s.selection);
+  const saved = usePortfolio((s) => s.items);
   const draft = useStore((s) => s.draft);
   const drawing = useStore((s) => s.drawing);
   const focus = useStore((s) => s.focus);
@@ -102,6 +105,7 @@ export function MapView() {
             minzoom: 13,
             maxzoom: 19,
           },
+          portfolio: { type: "geojson", data: EMPTY },
           selection: { type: "geojson", data: EMPTY },
           mask: { type: "geojson", data: EMPTY },
           draft: { type: "geojson", data: EMPTY },
@@ -129,6 +133,20 @@ export function MapView() {
             type: "fill",
             source: "mask",
             paint: { "fill-color": SHADE, "fill-opacity": 0.5 },
+          },
+          {
+            // Parcelles de « Mes parcelles » : contour clair en tirets (canopy-1), au-dessus
+            // du masque pour rester visibles autour de la parcelle en cours.
+            id: "portfolio-casing",
+            type: "line",
+            source: "portfolio",
+            paint: { "line-color": SHADE, "line-width": 4, "line-opacity": 0.5 },
+          },
+          {
+            id: "portfolio-line",
+            type: "line",
+            source: "portfolio",
+            paint: { "line-color": SAVED, "line-width": 2, "line-dasharray": [3, 2] },
           },
           {
             id: "selection-fill",
@@ -275,6 +293,22 @@ export function MapView() {
     };
     whenReady(map, apply);
   }, [selection]);
+
+  // Contours de « Mes parcelles »
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () =>
+      (map.getSource("portfolio") as GeoJSONSource | undefined)?.setData({
+        type: "FeatureCollection",
+        features: saved.map((p) => ({
+          type: "Feature" as const,
+          geometry: p.selection.geometry,
+          properties: { key: p.key },
+        })),
+      });
+    whenReady(map, apply);
+  }, [saved]);
 
   // Tracé en cours
   useEffect(() => {

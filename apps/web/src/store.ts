@@ -4,6 +4,8 @@ import type { AreaGeometry, Position } from "./lib/geo";
 import { useSession } from "./session";
 
 export type Basemap = "ortho" | "plan";
+/** Contenu du panneau latéral : la parcelle en cours, ou « Mes parcelles ». */
+export type Panel = "parcel" | "portfolio";
 
 /** Zone choisie : une parcelle cadastrale, ou un polygone dessiné à la main. */
 export type Selection =
@@ -20,6 +22,7 @@ type State = {
   /** Demande de recentrage de la carte (incrémentée pour déclencher l'effet). */
   focus: { bbox: [number, number, number, number]; seq: number } | null;
   notice: Notice | null;
+  panel: Panel;
 
   setBasemap: (b: Basemap) => void;
   select: (s: Selection | null) => void;
@@ -30,6 +33,7 @@ type State = {
   finishDrawing: (g: AreaGeometry) => void;
   focusOn: (bbox: [number, number, number, number]) => void;
   notify: (n: Notice | null) => void;
+  setPanel: (p: Panel) => void;
 };
 
 export type Notice = { tone: "info" | "error"; text: string };
@@ -42,6 +46,11 @@ export const useStore = create<State>((set) => ({
   draft: [],
   focus: null,
   notice: null,
+  // /carte?vue=mes-parcelles (lien de l'accueil) ouvre directement « Mes parcelles ».
+  panel:
+    new URLSearchParams(window.location.search).get("vue") === "mes-parcelles"
+      ? "portfolio"
+      : "parcel",
 
   setBasemap: (basemap) => set({ basemap }),
   // Changer de zone ferme l'estimation en cours (session).
@@ -67,4 +76,5 @@ export const useStore = create<State>((set) => ({
   },
   focusOn: (bbox) => set((s) => ({ focus: { bbox, seq: (s.focus?.seq ?? 0) + 1 } })),
   notify: (notice) => set({ notice }),
+  setPanel: (panel) => set({ panel }),
 }));

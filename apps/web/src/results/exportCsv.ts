@@ -1,4 +1,5 @@
 import type { EstimationResult } from "../estimation";
+import type { ParcelSnapshot, SavedParcel, Totals } from "../portfolio";
 import type { TreeBuffer } from "../scene/treeBuffer";
 
 export const CSV_DISCLAIMER =
@@ -60,4 +61,60 @@ export function downloadText(filename: string, text: string, type = "text/csv;ch
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const PORTFOLIO_HEADER = [
+  "parcelle",
+  "commune",
+  "surface_ha",
+  "essence",
+  "arbres",
+  "volume_m3",
+  "accroissement_m3_an",
+  "valeur_basse_eur",
+  "valeur_centrale_eur",
+  "valeur_haute_eur",
+  "confiance",
+  "ajoutee_le",
+];
+
+/** CSV de « Mes parcelles » : une ligne par parcelle, puis le total. */
+export function portfolioCsv(items: SavedParcel[], totals: Totals): string {
+  const lines = [`# ${CSV_DISCLAIMER}`, PORTFOLIO_HEADER.join(";")];
+  const row = (
+    label: string,
+    place: string,
+    s: Omit<ParcelSnapshot, "species_label" | "confidence">,
+    species: string,
+    conf: string,
+    date: string,
+  ) =>
+    [
+      label,
+      place,
+      fr(s.area_ha, 4),
+      species,
+      String(s.tree_count),
+      fr(s.volume_m3, 1),
+      fr(s.increment_m3_yr, 1),
+      fr(s.value.low, 0),
+      fr(s.value.central, 0),
+      fr(s.value.high, 0),
+      conf,
+      date,
+    ].join(";");
+  for (const p of items) {
+    lines.push(
+      row(
+        p.label,
+        p.place ?? "",
+        p.snapshot,
+        p.snapshot.species_label,
+        p.snapshot.confidence,
+        p.savedAt.slice(0, 10),
+      ),
+    );
+  }
+  lines.push(row("Total", "", totals, "", totals.confidence ?? "", ""));
+  return "﻿" + lines.join("\r\n") + "\r\n";
 }

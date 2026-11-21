@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Disclaimer } from "./components/Disclaimer";
 import { EstimationSession } from "./components/EstimationSession";
+import { PortfolioButton, PortfolioPanel } from "./components/Portfolio";
 import { DrawingHelp, MapToolbar } from "./components/MapToolbar";
 import { Notice } from "./components/Notice";
 import { ParcelPanel } from "./components/ParcelPanel";
@@ -12,6 +13,7 @@ import { MapView } from "./map/MapView";
 import { PrintSummary } from "./results/PrintSummary";
 import type { TerrainGrid } from "./scene/terrainGrid";
 import { useSession } from "./session";
+import { useStore } from "./store";
 
 // Three.js et la scène ne sont chargés qu'à la première estimation.
 const Scene3D = lazy(() => import("./scene/Scene3D"));
@@ -39,6 +41,7 @@ export default function App() {
   const view = useSession((s) => s.view);
   const demo = useDemo();
   const show3d = hasEstimation && view === "3d";
+  const panel = useStore((s) => s.panel);
 
   return (
     <>
@@ -48,12 +51,20 @@ export default function App() {
           className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-line bg-surface lg:max-h-none lg:shrink-0 lg:border-t-0 lg:border-r ${hasEstimation ? "lg:w-[420px]" : "lg:w-[380px]"}`}
         >
           <header className="flex items-center gap-2.5 px-5 pt-3 pb-2">
-            <img src={logoUrl} alt="Ilana" className="h-9 w-auto" />
-            <span className="ml-auto text-sm text-ink-muted">Estimer une forêt</span>
+            <a href="/" className="rounded-sm" title="Accueil">
+              <img src={logoUrl} alt="Ilana, accueil" className="h-9 w-auto" />
+            </a>
+            <span className="ml-auto">
+              <PortfolioButton />
+            </span>
           </header>
           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5">
-            <SearchBox />
-            <ParcelPanel />
+            {/* Le panneau parcelle reste monté (recherche en cours conservée). */}
+            <div hidden={panel === "portfolio"} className="space-y-6">
+              <SearchBox />
+              <ParcelPanel />
+            </div>
+            {panel === "portfolio" && <PortfolioPanel />}
           </div>
           <footer className="space-y-2 border-t border-line px-5 py-3">
             <Disclaimer />
