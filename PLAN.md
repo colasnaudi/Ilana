@@ -242,6 +242,18 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **Défaut corrigé** : l'entrée découpée chargeait la feuille de style de MapLibre après la nôtre, ce qui annulait nos réglages des commandes de carte (dont le soulignement du lien IGN, relevé par axe-core). Sélecteurs rendus plus spécifiques.
 - Vérifié : 61 tests TS, scénario `e2e:portfolio` (accueil, mobile sans défilement horizontal, images chargées, ajout de deux parcelles, total égal à la somme, CSV, persistance après rechargement, réouverture, retrait), les quatre autres scénarios, axe-core sans violation sur cinq écrans.
 
+### Refonte de l'interface (maquette Claude Design « Ilana, refonte du site »)
+- **Source** : la maquette du canevas Claude Design (neuf écrans : accueil, six écrans d'application, deux écrans téléphone), reportée dans le code écran par écran.
+- **Barre du haut unique** : logo, recherche, « Mes parcelles ». La recherche accepte « 40094 B 141 », l'identifiant à 14 caractères, et maintenant « Escource B 141 » (`parseCommuneRef`, testé) : la commune est géocodée et la parcelle proposée en suggestion. Le second formulaire section / numéro disparaît. Suggestions groupées (parcelle, communes, adresses), au clavier (flèches, Entrée, Échap, `aria-activedescendant`).
+- **Panneau qui suit le parcours** : étapes Trouver, Vérifier, Estimer ; état vide avec les trois façons de choisir et les parcelles gardées ; fiche de la parcelle ; bouton principal fixé en bas du panneau (`form=`), au même endroit à chaque étape.
+- **Calcul en direct** : compteur d'arbres, barre d'avancement, étapes nommées (regroupant celles du serveur), emplacement de la valeur ; « Annuler » ne fait qu'arrêter le suivi (le calcul continue et reste en cache) ; après une erreur, « Revenir à la zone ».
+- **Résultats** : valeur et confiance toujours visibles en tête ; trois onglets (Synthèse : indicateurs et confiance ; Peuplement : histogramme, essence, âge ; Valeur et prix : prix, catégories, barèmes, récolte), onglets au clavier ; exports en pied. « Ajouter l'âge » mène au champ.
+- **Une barre de vue** : Photo, Plan, 3D (désactivée sans estimation ou après une erreur), Dessiner, au même endroit sur la carte et la 3D. Couleur des arbres et recentrage en haut à droite de la 3D ; fiche d'arbre claire ; aide de navigation.
+- **Mes parcelles** : un écran à part entière (total, tableau avec ligne de total, export, ajout), la carte restant affichée à côté (la carte suit les changements de taille de son conteneur, `ResizeObserver`).
+- **Téléphone et tablette** (< 1 024 px) : panneau en feuille au-dessus de la carte, agrandissable ; la carte cadre la parcelle au-dessus de la feuille.
+- **Accueil** : la carte d'exemple et le résultat chiffré sont **recalculés en direct** par le modèle de l'application sur les vrais arbres de l'exemple, avec la configuration de l'API (rien de figé dans la page ; image de repli si l'API ne répond pas). Questions fréquentes, appel final, avertissement en pied. Le bloc « Mes parcelles » montre le vrai total de l'utilisateur s'il en a.
+- Vérifié : 65 tests TS, cinq scénarios Chrome sans erreur (dont le parcours accueil, Mes parcelles, rechargement, réouverture), axe-core sans violation sur cinq écrans, construction de production.
+
 ## Bilan et suite
 
 Tout tourne avec `docker compose up` ; vérifié à chaque phase par les tests (91 Python, 57 TypeScript) et par quatre scénarios dans un vrai Chrome.
