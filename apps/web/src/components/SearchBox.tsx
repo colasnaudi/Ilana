@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError, geocode, searchParcel, type GeocodeOut } from "../api/client";
 import { bbox, parseCadastralRef, parseCommuneRef, type AreaGeometry } from "../lib/geo";
+import { useSession } from "../session";
 import { useStore } from "../store";
 import { ParcelIcon, PinIcon, SearchIcon } from "./icons";
 
@@ -131,6 +132,9 @@ export function SearchBox() {
       return;
     }
     const r = o.r;
+    // Une commune ou une adresse se montre sur la carte : on quitte la vue 3D si elle est
+    // affichée (sinon la carte se recentre derrière, sans que rien ne bouge à l'écran).
+    useSession.getState().setView("map");
     if (r.kind === "municipality" && r.citycode) {
       focusOn(around(r.lon, r.lat, 0.04));
       setText(`${r.label} `);

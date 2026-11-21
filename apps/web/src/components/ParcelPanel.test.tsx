@@ -172,6 +172,24 @@ describe("SearchBox", () => {
     expect(calls.some((c) => c.url.endsWith("numero=141"))).toBe(false);
   });
 
+  it("une commune cherchée depuis la vue 3D ramène sur la carte", async () => {
+    mockApi({
+      "/api/geocode": [
+        { label: "Calzan", lon: 1.73, lat: 42.95, kind: "municipality", citycode: "09072" },
+      ],
+    });
+    act(() => {
+      useSession.getState().start(ESTIMATION as never);
+      useSession.getState().setView("3d");
+    });
+    renderWithQuery(<SearchBox />);
+    const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
+    fireEvent.change(input, { target: { value: "Calzan" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(useSession.getState().view).toBe("map"));
+    expect(useStore.getState().focus).not.toBeNull();
+  });
+
   it("affiche un message clair si la parcelle n'existe pas", async () => {
     mockApi({
       "/api/parcels/search": () =>
