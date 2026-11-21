@@ -23,6 +23,8 @@ type State = {
   focus: { bbox: [number, number, number, number]; seq: number } | null;
   notice: Notice | null;
   panel: Panel;
+  /** Incrémenté pour rendre la main à la barre de recherche (« Changer de parcelle »). */
+  searchSeq: number;
 
   setBasemap: (b: Basemap) => void;
   select: (s: Selection | null) => void;
@@ -34,6 +36,7 @@ type State = {
   focusOn: (bbox: [number, number, number, number]) => void;
   notify: (n: Notice | null) => void;
   setPanel: (p: Panel) => void;
+  requestSearch: () => void;
 };
 
 export type Notice = { tone: "info" | "error"; text: string };
@@ -77,4 +80,6 @@ export const useStore = create<State>((set) => ({
   focusOn: (bbox) => set((s) => ({ focus: { bbox, seq: (s.focus?.seq ?? 0) + 1 } })),
   notify: (notice) => set({ notice }),
   setPanel: (panel) => set({ panel }),
+  searchSeq: 0,
+  requestSearch: () => set((s) => ({ searchSeq: s.searchSeq + 1 })),
 }));

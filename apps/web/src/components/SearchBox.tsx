@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError, geocode, searchParcel, type GeocodeOut } from "../api/client";
 import { bbox, parseCadastralRef, parseCommuneRef, type AreaGeometry } from "../lib/geo";
@@ -62,6 +62,10 @@ export function SearchBox() {
   const input = useRef<HTMLInputElement>(null);
   const select = useStore((s) => s.select);
   const focusOn = useStore((s) => s.focusOn);
+  const searchSeq = useStore((s) => s.searchSeq);
+  const qc = useQueryClient();
+  // Flèches utilisées sur des suggestions à jour : Entrée prend celle qui est surlignée.
+  const [navigated, setNavigated] = useState(false);
 
   const query = useDebounced(text.trim(), 250);
   const direct = parseCadastralRef(query);
@@ -79,7 +83,7 @@ export function SearchBox() {
     staleTime: 60_000,
   });
 
-  const options = useMemo<Option[]>(() => {
+  const all = useMemo<Option[]>(() => {
     if (direct) return [{ kind: "parcel", id: "p", ...direct, place: `commune ${direct.insee}` }];
     if (communeRef) {
       const towns = (commune.data ?? []).filter((r) => r.kind === "municipality" && r.citycode);
@@ -95,6 +99,14 @@ export function SearchBox() {
     return (places.data ?? []).map((r, i) => ({ kind: "place", id: `g${i}`, r }));
   }, [direct, communeRef, commune.data, places.data]);
 
+  // Pendant la saisie, les suggestions de la recherche précédente ne valent plus rien :
+  // on ne montre (et ne choisit) que celles du texte affiché.
+  const fresh = query === text.trim();
+  const options = fresh ? all : [];
+
+  const geocodeNow = (q: string) =>
+    qc.fetchQuery({ queryKey: ["geocode", q], queryFn: () => geocode(q), staleTime: 60_000 });
+
   async function findParcel(insee: string, sec: string, num: string) {
     setBusy(true);
     setError(null);
@@ -107,6 +119,7 @@ export function SearchBox() {
       input.current?.blur();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "La recherche a échoué.");
+      setOpen(false); // le message prend la place des suggestions
     } finally {
       setBusy(false);
     }
@@ -130,6 +143,48 @@ export function SearchBox() {
     }
   }
 
+  /** Entrée : cherche le texte tel qu'il est écrit, sans attendre les suggestions. */
+  async function submit() {
+    const t = text.trim();
+    const highlighted = options[Math.min(active, options.length - 1)];
+    if (navigated && highlighted) return pick(highlighted);
+    const ref = parseCadastralRef(t);
+    if (ref) return findParcel(ref.insee, ref.section, ref.numero);
+    if (t.length < 2) return;
+    const cref = parseCommuneRef(t);
+    setBusy(true);
+    setError(null);
+    try {
+      const results = await geocodeNow(cref ? cref.commune : t);
+      if (cref) {
+        const town = results.find((r) => r.kind === "municipality" && r.citycode);
+        if (!town) {
+          setError(`Aucune commune ne correspond à « ${cref.commune} ».`);
+          setOpen(false);
+          return;
+        }
+        await findParcel(town.citycode!, cref.section, cref.numero);
+      } else if (results[0]) {
+        pick({ kind: "place", id: "g0", r: results[0] });
+      } else {
+        setError("Aucun lieu ne correspond à cette recherche.");
+        setOpen(false);
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "La recherche a échoué.");
+      setOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // « Changer de parcelle » : la recherche reprend la main, texte sélectionné.
+  useEffect(() => {
+    if (searchSeq === 0) return;
+    input.current?.focus();
+    input.current?.select();
+  }, [searchSeq]);
+
   // Référence cadastrale venue de l'accueil : la parcelle s'affiche directement.
   useEffect(() => {
     const ref = initial ? parseCadastralRef(initial) : null;
@@ -142,26 +197,20 @@ export function SearchBox() {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setOpen(true);
+      setNavigated(true);
       const n = options.length || 1;
       setActive((a) => (a + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      // Référence complète tapée : pas besoin d'attendre les suggestions.
-      const now = parseCadastralRef(text);
-      if (now) {
-        void findParcel(now.insee, now.section, now.numero);
-        return;
-      }
-      const o = options[Math.min(active, options.length - 1)];
-      if (o) pick(o);
+      void submit();
     } else if (e.key === "Escape") {
       setOpen(false);
     }
   }
 
-  const loading = (places.isFetching || commune.isFetching) && options.length === 0;
+  const loading = !fresh || ((places.isFetching || commune.isFetching) && options.length === 0);
   const showList =
-    open && query.length >= 3 && (options.length > 0 || loading || communeRef !== null);
+    open && text.trim().length >= 3 && (options.length > 0 || loading || communeRef !== null);
   const parcels = options.filter((o) => o.kind === "parcel");
   const towns = options.filter((o) => o.kind === "place" && o.r.kind === "municipality");
   const addresses = options.filter((o) => o.kind === "place" && o.r.kind !== "municipality");
@@ -231,6 +280,7 @@ export function SearchBox() {
           setText(e.target.value);
           setOpen(true);
           setActive(0);
+          setNavigated(false);
           setError(null);
         }}
         onFocus={() => setOpen(true)}
@@ -259,7 +309,7 @@ export function SearchBox() {
             </li>
           )}
           {loading && <li className="px-3 py-2 text-sm text-ink-muted">Recherche…</li>}
-          {communeRef && !loading && parcels.length === 0 && (
+          {fresh && communeRef && !loading && parcels.length === 0 && (
             <li className="px-3 py-2 text-sm text-ink-muted">
               Aucune commune ne correspond à « {communeRef.commune} ».
             </li>

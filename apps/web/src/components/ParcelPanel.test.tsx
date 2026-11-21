@@ -151,6 +151,27 @@ describe("SearchBox", () => {
     expect(calls.at(-1)!.url).toBe("/api/parcels/search?insee=40094&section=B&numero=141");
   });
 
+  it("Entrée cherche le texte tapé, sans reprendre une ancienne suggestion", async () => {
+    const calls = mockApi({
+      "/api/geocode": [
+        { label: "Escource", lon: -1.03, lat: 44.16, kind: "municipality", citycode: "40094" },
+      ],
+      "/api/parcels/search": SAMPLE_PARCEL,
+    });
+    renderWithQuery(<SearchBox />);
+    const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
+    // Une première recherche laisse des suggestions…
+    fireEvent.change(input, { target: { value: "40094 B 141" } });
+    await new Promise((r) => setTimeout(r, 300));
+    // …puis on tape autre chose et on valide aussitôt, avant la fin du délai de saisie.
+    fireEvent.change(input, { target: { value: "Escource B 249" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() =>
+      expect(calls.at(-1)!.url).toBe("/api/parcels/search?insee=40094&section=B&numero=249"),
+    );
+    expect(calls.some((c) => c.url.endsWith("numero=141"))).toBe(false);
+  });
+
   it("affiche un message clair si la parcelle n'existe pas", async () => {
     mockApi({
       "/api/parcels/search": () =>

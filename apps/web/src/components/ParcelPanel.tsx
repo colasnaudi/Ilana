@@ -15,6 +15,7 @@ import { rangeText } from "../results/format";
 import { ResultsPanel } from "../results/ResultsPanel";
 import { useSession } from "../session";
 import { useStore } from "../store";
+import { ChangeParcelButton } from "./ChangeParcel";
 import { EstimationProgress } from "./EstimationProgress";
 import { PencilIcon, PointerIcon, SearchIcon } from "./icons";
 import { Steps } from "./Steps";
@@ -134,7 +135,6 @@ function Fact({ label, value, sub }: { label: string; value: ReactNode; sub?: st
 
 function ParcelTitle({ size = "lg" }: { size?: "lg" | "md" }) {
   const selection = useStore((s) => s.selection)!;
-  const select = useStore((s) => s.select);
   const parcel = selection.kind === "parcel" ? selection.parcel : null;
   return (
     <div className="flex items-start justify-between gap-3">
@@ -153,13 +153,7 @@ function ParcelTitle({ size = "lg" }: { size?: "lg" | "md" }) {
           </p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => select(null)}
-        className="rounded-sm px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-surface-sunken"
-      >
-        Changer
-      </button>
+      <ChangeParcelButton />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   fetchSpeciesConfig,
   type EstimationRequest,
 } from "../api/client";
+import { ChangeParcelButton } from "../components/ChangeParcel";
 import { DownloadIcon, PrintIcon } from "../components/icons";
 import { SaveToPortfolio } from "../components/Portfolio";
 import type { EstimationResult, PriceRange, SpeciesConfig } from "../estimation";
@@ -343,7 +344,6 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub?: string
 function Header({ r, children }: { r: EstimationResult; children?: ReactNode }) {
   const est = useSession((s) => s.estimation)!;
   const selection = useStore((s) => s.selection);
-  const select = useStore((s) => s.select);
   const { label, place } = selection ? parcelLabel(selection) : { label: "Zone", place: null };
   return (
     <div className="shrink-0 border-b border-line bg-surface-raised px-6 pt-4 lg:pt-5">
@@ -356,16 +356,12 @@ function Header({ r, children }: { r: EstimationResult; children?: ReactNode }) 
             {[place, formatArea(est.area_ha), r.species_label.toLowerCase()]
               .filter(Boolean)
               .join(", ")}
-            <button
-              type="button"
-              onClick={() => select(null)}
-              className="ml-2 font-semibold text-ink underline underline-offset-2"
-            >
-              Changer
-            </button>
           </p>
         </div>
-        <SaveToPortfolio r={r} />
+        <div className="flex shrink-0 flex-col items-stretch gap-2">
+          <SaveToPortfolio r={r} />
+          <ChangeParcelButton />
+        </div>
       </div>
       {children}
     </div>
