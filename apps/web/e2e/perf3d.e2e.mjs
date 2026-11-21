@@ -11,7 +11,7 @@
 import { chromium } from "playwright-core";
 
 const SIZES = process.argv.slice(2).map(Number).filter(Boolean);
-const BASE = process.env.SYLVA_URL ?? "http://localhost:5173/";
+const BASE = process.env.SYLVA_URL ?? "http://localhost:5173/carte";
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",

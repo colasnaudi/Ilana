@@ -1,6 +1,6 @@
 /**
  * Audit d'accessibilité (axe-core, règles WCAG 2.1 A/AA) sur les écrans clés :
- * accueil, parcelle choisie, résultats. Pile lancée, réseau requis.
+ * page d'accueil, carte, parcelle choisie, résultats, Mes parcelles. Pile lancée, réseau requis.
  *
  *   pnpm --filter web e2e:a11y
  */
@@ -9,7 +9,7 @@ import { chromium } from "playwright-core";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
-const BASE = process.env.SYLVA_URL ?? "http://localhost:5173/";
+const BASE = process.env.SYLVA_URL ?? "http://localhost:5173/carte";
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -47,9 +47,14 @@ async function audit(label) {
 }
 
 let total = 0;
+await page.goto(new URL("/", BASE).href, { waitUntil: "load" });
+await page.getByRole("heading", { level: 1 }).waitFor();
+await page.waitForTimeout(2000); // fin de l'apparition des houppiers
+total += await audit("Page d'accueil");
+
 await page.goto(BASE, { waitUntil: "load" });
 await page.getByText("Services opérationnels").waitFor({ timeout: 20_000 });
-total += await audit("Accueil");
+total += await audit("Carte");
 
 await page.getByRole("combobox", { name: "Où se trouve la parcelle ?" }).fill("40094 B 141");
 await page.keyboard.press("Enter");
@@ -64,6 +69,11 @@ await page.getByRole("button", { name: "Estimer cette parcelle" }).click();
 await page.locator("#value-title").waitFor({ timeout: 120_000 });
 await page.waitForTimeout(1500);
 total += await audit("Résultats (vue 3D)");
+
+await page.getByRole("button", { name: "Ajouter à Mes parcelles" }).click();
+await page.getByRole("button", { name: "Voir le total" }).click();
+await page.getByRole("heading", { name: "Mes parcelles" }).waitFor();
+total += await audit("Mes parcelles");
 
 await browser.close();
 process.exit(total ? 1 : 0);

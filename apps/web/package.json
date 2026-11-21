@@ -16,7 +16,8 @@
     "perf3d": "node e2e/perf3d.e2e.mjs",
     "e2e:results": "node e2e/results.e2e.mjs",
     "e2e:errors": "node e2e/errors.e2e.mjs",
-    "e2e:a11y": "node e2e/a11y.e2e.mjs"
+    "e2e:a11y": "node e2e/a11y.e2e.mjs",
+    "e2e:portfolio": "node e2e/portfolio.e2e.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

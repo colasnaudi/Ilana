@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const OUT = process.argv[2] ?? "e2e/screenshots";
-const BASE = process.env.SYLVA_URL ?? "http://localhost:5173/";
+const BASE = process.env.SYLVA_URL ?? "http://localhost:5173/carte";
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({
   executablePath:
