@@ -86,49 +86,50 @@ await page.getByRole("link", { name: "Essaie avec 40094 B 141" }).click();
 await page.getByRole("heading", { name: "Parcelle B 141" }).waitFor({ timeout: 20_000 });
 check(new URL(page.url()).search === "", "exemple : parcelle affichée, adresse nettoyée");
 
-// 3. Deux parcelles ajoutées
+// 3. Deux parcelles ajoutées (bouton en tête des résultats)
+const saved = () => page.getByRole("button", { name: "Dans Mes parcelles" });
+const rows = () => mine().locator("tbody tr");
 await page.getByRole("button", { name: "Estimer cette parcelle" }).click();
 await page.getByRole("button", { name: "Ajouter à Mes parcelles" }).waitFor({ timeout: 180_000 });
 await page.waitForTimeout(1500);
 await page.screenshot({ path: `${OUT}/p2-resultats.png` });
 await page.getByRole("button", { name: "Ajouter à Mes parcelles" }).click();
-await panel().getByText("Dans Mes parcelles.").waitFor();
+await saved().waitFor();
 check(true, "B 141 ajoutée");
 await estimate("40094 B 249", "Parcelle B 249");
 await page.getByRole("button", { name: "Ajouter à Mes parcelles" }).click();
-const banner = await panel()
-  .getByText(/Total de tes 2 parcelles/)
-  .innerText();
-console.log("  ", banner);
-check(/Total de tes 2 parcelles/.test(banner), "B 249 ajoutée, total de 2 parcelles");
+await saved().waitFor();
+check(true, "B 249 ajoutée");
 check(
   (await page.getByRole("button", { name: /^Mes parcelles/ }).innerText()).includes("2"),
   "compteur d'en-tête à 2",
 );
 
-// 4. Panneau Mes parcelles : total = somme des parcelles
-await page.getByRole("button", { name: "Voir le total" }).click();
+// 4. Écran Mes parcelles : total = somme des parcelles
+await saved().click();
 await page.getByRole("heading", { name: "Mes parcelles" }).waitFor();
+check(
+  /Valeur indicative de tes 2 parcelles/.test(await mine().innerText()),
+  "écran Mes parcelles : total de 2 parcelles",
+);
 const total = euros(await mine().locator(".kpi").innerText());
-const rows = await panel()
-  .getByRole("list", { name: "Parcelles gardées" })
-  .getByRole("listitem")
-  .all();
 let low = 0;
 let high = 0;
-for (const li of rows) {
-  const [l, h] = euros(await li.locator("p").nth(1).innerText());
+for (const tr of await rows().all()) {
+  const [l, h] = euros(await tr.locator("td").nth(4).innerText());
   low += l;
   high += h;
 }
 console.log(`   total ${total.join(" à ")} € ; somme des lignes ${low} à ${high} €`);
-check(rows.length === 2, "deux lignes");
+check((await rows().count()) === 2, "deux lignes");
 check(
   Math.abs(total[0] - low) <= 200 && Math.abs(total[1] - high) <= 200,
   "total cohérent (arrondis)",
 );
+await page.waitForTimeout(800);
 await page.screenshot({ path: `${OUT}/p3-mes-parcelles.png` });
-await panel().screenshot({ path: `${OUT}/p3-panneau.png` }); // panneau entier
+// Image de l'accueil : la carte du total et le tableau.
+await mine().screenshot({ path: `${OUT}/p3-panneau.png` });
 
 // 5. Export CSV
 const [download] = await Promise.all([
@@ -147,22 +148,14 @@ check(
 // 6. Persistance, réouverture, retrait
 await page.goto(`${ORIGIN}/carte?vue=mes-parcelles`, { waitUntil: "load" });
 await page.getByRole("heading", { name: "Mes parcelles" }).waitFor();
-check(
-  (await mine().getByRole("list", { name: "Parcelles gardées" }).getByRole("listitem").count()) ===
-    2,
-  "après rechargement : 2 parcelles",
-);
+check((await rows().count()) === 2, "après rechargement : 2 parcelles");
 await page.getByRole("button", { name: /^Ouvrir Parcelle B 141/ }).click();
 await page.locator("#value-title").waitFor({ timeout: 60_000 });
-await panel().getByText("Dans Mes parcelles.").waitFor({ timeout: 30_000 });
+await saved().waitFor({ timeout: 30_000 });
 check(true, "réouverture de B 141 : résultats et statut « Dans Mes parcelles »");
 await page.getByRole("button", { name: /^Mes parcelles/ }).click();
 await page.getByRole("button", { name: /^Retirer Parcelle B 249/ }).click();
-check(
-  (await mine().getByRole("list", { name: "Parcelles gardées" }).getByRole("listitem").count()) ===
-    1,
-  "retrait de B 249",
-);
+check((await rows().count()) === 1, "retrait de B 249");
 await page.goto(`${ORIGIN}/`, { waitUntil: "load" });
 // L'accueil est chargé à la demande : on attend son rendu.
 const link = await page

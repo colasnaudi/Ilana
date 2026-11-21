@@ -50,14 +50,9 @@ await page.getByText("Services opérationnels").waitFor({ timeout: 20000 });
 await page.waitForTimeout(1500);
 await shot("1-accueil");
 
-await page.getByRole("combobox", { name: "Où se trouve la parcelle ?" }).fill("Escource");
-await page
-  .getByRole("button", { name: /Escource/ })
-  .first()
-  .click();
-await page.getByRole("textbox", { name: "Section" }).fill("B");
-await page.getByRole("textbox", { name: "Numéro" }).fill("141");
-await page.getByRole("button", { name: "Trouver" }).click();
+// Une seule barre : commune en toutes lettres, section et numéro → suggestion de parcelle.
+await page.getByRole("combobox", { name: "Où se trouve la parcelle ?" }).fill("Escource B 141");
+await page.getByRole("option", { name: /Section B, n° 141/ }).click();
 await page.getByRole("heading", { name: "Parcelle B 141" }).waitFor();
 await page.getByText("Forêt fermée de pin maritime pur").waitFor();
 await page.waitForTimeout(2500);
@@ -86,7 +81,7 @@ for (let i = 0; i < 12 && !card; i++) {
 console.log("3D : fiche arbre au survol :", card ? "oui" : "NON");
 if (!card) errors.push("aucune fiche d'arbre au survol de la vue 3D");
 await page.screenshot({ path: `${OUT}/3-vue-3d.png` });
-await page.getByRole("radio", { name: "Carte" }).click();
+await page.getByRole("radio", { name: "Photo aérienne" }).click();
 await page.waitForTimeout(800);
 console.log(
   "résultat :",

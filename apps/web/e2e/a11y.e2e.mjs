@@ -71,7 +71,7 @@ await page.waitForTimeout(1500);
 total += await audit("Résultats (vue 3D)");
 
 await page.getByRole("button", { name: "Ajouter à Mes parcelles" }).click();
-await page.getByRole("button", { name: "Voir le total" }).click();
+await page.getByRole("button", { name: "Dans Mes parcelles" }).click();
 await page.getByRole("heading", { name: "Mes parcelles" }).waitFor();
 total += await audit("Mes parcelles");
 

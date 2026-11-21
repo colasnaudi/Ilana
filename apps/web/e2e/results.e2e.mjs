@@ -44,7 +44,8 @@ const v0 = await low();
 console.log("valeur :", await valueText());
 console.log("confiance :", await page.getByRole("heading", { name: /^Confiance/ }).innerText());
 
-// Prix ×1,5 : la valeur suit (arrondi d'affichage à la centaine)
+// Onglet « Valeur et prix ». Prix ×1,5 : la valeur suit (arrondi d'affichage à la centaine)
+await page.getByRole("tab", { name: "Valeur et prix" }).click();
 const t0 = Date.now();
 await page.getByRole("slider", { name: /Prix du bois/ }).fill("1.5");
 await page.getByText("150 % des barèmes", { exact: true }).waitFor();
@@ -54,8 +55,17 @@ if (Math.abs(v1 - 1.5 * v0) > 150)
   errors.push(`valeur incohérente après changement de prix : ${v0} → ${v1}`);
 
 await page.getByRole("slider", { name: /Part du volume récoltée/ }).fill("0.35");
-console.log("récolte :", await page.getByText(/^Récolte de/).innerText());
+console.log(
+  "récolte :",
+  await page
+    .getByText(/^Récolte de/)
+    .first()
+    .innerText(),
+);
+// Onglet « Peuplement » : âge et essence ; puis la synthèse pour l'accroissement.
+await page.getByRole("tab", { name: "Peuplement" }).click();
 await page.getByRole("spinbutton", { name: /Âge du peuplement/ }).fill("30");
+await page.getByRole("tab", { name: "Synthèse" }).click();
 console.log(
   "accroissement :",
   (
@@ -66,6 +76,7 @@ console.log(
       .innerText()
   ).replace(/\n/g, " | "),
 );
+await page.getByRole("tab", { name: "Peuplement" }).click();
 await page.getByRole("combobox", { name: "Essence principale" }).selectOption("chene");
 console.log(
   "bandeau feuillus :",

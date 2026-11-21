@@ -84,7 +84,7 @@ check(
   "pas de couverture : message et consigne",
 );
 check(
-  (await page.getByRole("radio", { name: "Carte", checked: true }).count()) === 1,
+  (await page.getByRole("radio", { name: "Photo aérienne", checked: true }).count()) === 1,
   "pas de couverture : retour à la carte",
 );
 await page.screenshot({ path: `${OUT}/e2-sans-lidar.png` });
@@ -116,7 +116,7 @@ console.log(
     .join(" / "),
 );
 check(state !== "boisée", "coupe rase : état explicite (aucun arbre ou peu boisée)");
-await page.getByRole("radio", { name: "Carte" }).click();
+await page.getByRole("radio", { name: "Photo aérienne" }).click();
 await page.screenshot({ path: `${OUT}/e3-coupe.png` });
 
 console.log("erreurs :", errors.length ? errors : "aucune");
