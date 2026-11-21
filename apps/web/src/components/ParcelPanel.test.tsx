@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useRecent } from "../recent";
 import { treeBuffer, useSession } from "../session";
 import { useStore } from "../store";
 import {
@@ -19,6 +20,7 @@ import { SearchBox } from "./SearchBox";
 
 beforeEach(() => {
   useStore.setState({ selection: null, selectionSeq: 0 });
+  useRecent.setState({ items: [] });
   useSession.getState().clear();
   vi.stubGlobal("WebSocket", FakeSocket);
 });
@@ -188,6 +190,71 @@ describe("SearchBox", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(useSession.getState().view).toBe("map"));
     expect(useStore.getState().focus).not.toBeNull();
+  });
+
+  it("une nouvelle recherche de lieu referme le volet de la parcelle précédente", async () => {
+    mockApi({
+      "/api/geocode": [
+        { label: "Calzan", lon: 1.73, lat: 42.95, kind: "municipality", citycode: "09072" },
+      ],
+    });
+    act(() => {
+      useStore
+        .getState()
+        .select({ kind: "parcel", parcel: SAMPLE_PARCEL as never, geometry: SAMPLE_GEOMETRY });
+      useStore.getState().setPanel("portfolio");
+      useSession.getState().start(ESTIMATION as never);
+    });
+    renderWithQuery(<SearchBox />);
+    const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
+    fireEvent.change(input, { target: { value: "Calzan" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(useStore.getState().selection).toBeNull());
+    expect(useSession.getState().estimation).toBeNull();
+    expect(useStore.getState().panel).toBe("parcel");
+  });
+
+  it("garde les recherches récentes, les rejoue et les supprime", async () => {
+    const calls = mockApi({
+      "/api/geocode": [
+        { label: "Calzan", lon: 1.73, lat: 42.95, kind: "municipality", citycode: "09072" },
+      ],
+      "/api/parcels/search": SAMPLE_PARCEL,
+    });
+    renderWithQuery(<SearchBox />);
+    const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
+    fireEvent.change(input, { target: { value: "40094 B 141" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(useRecent.getState().items).toHaveLength(1));
+    fireEvent.change(input, { target: { value: "Calzan" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(useRecent.getState().items).toHaveLength(2));
+    // La plus récente en tête ; une recherche refaite remonte sans doublon.
+    expect(useRecent.getState().items.map((r) => r.label)).toEqual([
+      "Calzan",
+      "Parcelle B 141, Escource (40094)",
+    ]);
+
+    // Champ vide : la liste des recherches récentes s'ouvre.
+    fireEvent.change(input, { target: { value: "" } });
+    const recent = await screen.findByRole("region", { name: "Recherches récentes" });
+    const n = calls.length;
+    fireEvent.click(
+      within(recent).getByRole("button", { name: "Parcelle B 141, Escource (40094)" }),
+    );
+    await waitFor(() => expect(calls.length).toBe(n + 1));
+    expect(calls.at(-1)!.url).toBe("/api/parcels/search?insee=40094&section=B&numero=141");
+
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Retirer « Calzan » des recherches récentes" }),
+    );
+    expect(useRecent.getState().items.map((r) => r.label)).toEqual([
+      "Parcelle B 141, Escource (40094)",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Tout effacer" }));
+    expect(useRecent.getState().items).toEqual([]);
+    expect(screen.queryByRole("region", { name: "Recherches récentes" })).toBeNull();
   });
 
   it("affiche un message clair si la parcelle n'existe pas", async () => {

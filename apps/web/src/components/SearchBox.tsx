@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError, geocode, searchParcel, type GeocodeOut } from "../api/client";
 import { bbox, parseCadastralRef, parseCommuneRef, type AreaGeometry } from "../lib/geo";
+import { parcelRecent, placeRecent, useRecent, type RecentSearch } from "../recent";
 import { useSession } from "../session";
 import { useStore } from "../store";
-import { ParcelIcon, PinIcon, SearchIcon } from "./icons";
+import { CloseIcon, ParcelIcon, PinIcon, SearchIcon } from "./icons";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -64,6 +65,11 @@ export function SearchBox() {
   const select = useStore((s) => s.select);
   const focusOn = useStore((s) => s.focusOn);
   const searchSeq = useStore((s) => s.searchSeq);
+  const setPanel = useStore((s) => s.setPanel);
+  const recent = useRecent((s) => s.items);
+  const addRecent = useRecent((s) => s.add);
+  const removeRecent = useRecent((s) => s.remove);
+  const clearRecent = useRecent((s) => s.clear);
   const qc = useQueryClient();
   // Flèches utilisées sur des suggestions à jour : Entrée prend celle qui est surlignée.
   const [navigated, setNavigated] = useState(false);
@@ -114,7 +120,10 @@ export function SearchBox() {
     setHint(null);
     try {
       const p = await searchParcel(insee, sec, num);
+      // Nouvelle parcelle : le panneau repart de sa fiche (résultats précédents refermés).
+      setPanel("parcel");
       select({ kind: "parcel", parcel: p, geometry: p.geometry as AreaGeometry });
+      addRecent(parcelRecent(p.code_insee, p.section, p.numero, p.commune));
       focusOn(bbox(p.geometry as AreaGeometry));
       setOpen(false);
       input.current?.blur();
@@ -132,9 +141,12 @@ export function SearchBox() {
       return;
     }
     const r = o.r;
-    // Une commune ou une adresse se montre sur la carte : on quitte la vue 3D si elle est
-    // affichée (sinon la carte se recentre derrière, sans que rien ne bouge à l'écran).
+    // Nouvelle recherche d'un lieu : le volet de la parcelle précédente se referme (sélection
+    // et résultats levés, retour à la carte au lieu de la 3D) et la carte montre le lieu.
+    setPanel("parcel");
+    select(null);
     useSession.getState().setView("map");
+    addRecent(placeRecent(r));
     if (r.kind === "municipality" && r.citycode) {
       focusOn(around(r.lon, r.lat, 0.04));
       setText(`${r.label} `);
@@ -182,6 +194,16 @@ export function SearchBox() {
     }
   }
 
+  function replay(r: RecentSearch) {
+    setText(
+      r.kind === "parcel"
+        ? `${r.insee} ${r.section.replace(/^0/, "")} ${Number(r.numero)}`
+        : r.label,
+    );
+    if (r.kind === "parcel") void findParcel(r.insee, r.section, r.numero);
+    else pick({ kind: "place", id: "r", r: r.place });
+  }
+
   // « Changer de parcelle » : la recherche reprend la main, texte sélectionné.
   useEffect(() => {
     if (searchSeq === 0) return;
@@ -212,6 +234,7 @@ export function SearchBox() {
     }
   }
 
+  const showRecent = open && text.trim().length < 3 && recent.length > 0;
   const loading = !fresh || ((places.isFetching || commune.isFetching) && options.length === 0);
   const showList =
     open && text.trim().length >= 3 && (options.length > 0 || loading || communeRef !== null);
@@ -270,7 +293,15 @@ export function SearchBox() {
     );
 
   return (
-    <div role="search" className="relative w-full">
+    <div
+      role="search"
+      className="relative w-full"
+      // Le panneau se ferme quand le focus quitte la recherche (pas quand il passe sur un
+      // bouton des recherches récentes).
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <label htmlFor={`${id}-q`} className="sr-only">
         Où se trouve la parcelle ?
       </label>
@@ -288,7 +319,6 @@ export function SearchBox() {
           setError(null);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
         placeholder="Commune, adresse ou 40094 B 141"
         autoComplete="off"
@@ -329,7 +359,62 @@ export function SearchBox() {
           </li>
         </ul>
       )}
-      {!showList && (error || hint) && (
+      {showRecent && (
+        <section
+          aria-labelledby={`${id}-recent`}
+          className="absolute inset-x-0 top-full z-30 mt-2 rounded-lg border border-line bg-surface-raised p-2 shadow-md"
+        >
+          <div className="flex items-baseline justify-between px-3 pt-1.5 pb-1">
+            <h2 id={`${id}-recent`} className="text-xs font-bold text-ink-muted">
+              Recherches récentes
+            </h2>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                clearRecent();
+                input.current?.focus();
+              }}
+              className="rounded-sm px-1.5 py-0.5 text-xs font-bold text-accent underline underline-offset-2"
+            >
+              Tout effacer
+            </button>
+          </div>
+          <ul>
+            {recent.map((r) => (
+              <li key={r.key} className="flex items-center rounded-md hover:bg-surface-sunken">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => replay(r)}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-2.5 text-left"
+                >
+                  {r.kind === "parcel" ? (
+                    <ParcelIcon className="shrink-0 text-ink" />
+                  ) : (
+                    <PinIcon className="shrink-0 text-ink-muted" />
+                  )}
+                  <span className="truncate">{r.label}</span>
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    removeRecent(r.key);
+                    input.current?.focus();
+                  }}
+                  aria-label={`Retirer « ${r.label} » des recherches récentes`}
+                  title="Retirer"
+                  className="mr-1 grid size-9 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-line hover:text-ink"
+                >
+                  <CloseIcon size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!showList && !showRecent && (error || hint) && (
         <p
           role={error ? "alert" : "status"}
           className={`absolute inset-x-0 top-full z-30 mt-2 rounded-md px-3 py-2 text-sm shadow-md ${

@@ -58,7 +58,8 @@ export default function App() {
   const show3d = hasEstimation && view === "3d";
   const portfolio = panel === "portfolio";
   // Téléphone : le panneau est une feuille au-dessus de la carte, agrandie à la demande.
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetOpen = useStore((s) => s.sheetOpen);
+  const setSheetOpen = useStore((s) => s.setSheetOpen);
 
   return (
     <>
@@ -89,7 +90,7 @@ export default function App() {
             >
               <button
                 type="button"
-                onClick={() => setSheetOpen((o) => !o)}
+                onClick={() => setSheetOpen(!sheetOpen)}
                 aria-label={sheetOpen ? "Réduire le panneau" : "Agrandir le panneau"}
                 aria-expanded={sheetOpen}
                 className="grid h-7 shrink-0 place-items-center lg:hidden"

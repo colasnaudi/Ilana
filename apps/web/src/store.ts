@@ -25,6 +25,8 @@ type State = {
   panel: Panel;
   /** Incrémenté pour rendre la main à la barre de recherche (« Changer de parcelle »). */
   searchSeq: number;
+  /** Téléphone : feuille du panneau agrandie. Refermée à chaque nouvelle sélection. */
+  sheetOpen: boolean;
 
   setBasemap: (b: Basemap) => void;
   select: (s: Selection | null) => void;
@@ -37,6 +39,7 @@ type State = {
   notify: (n: Notice | null) => void;
   setPanel: (p: Panel) => void;
   requestSearch: () => void;
+  setSheetOpen: (open: boolean) => void;
 };
 
 export type Notice = { tone: "info" | "error"; text: string };
@@ -59,7 +62,7 @@ export const useStore = create<State>((set) => ({
   // Changer de zone ferme l'estimation en cours (session).
   select: (selection) => {
     useSession.getState().clear();
-    set((s) => ({ selection, selectionSeq: s.selectionSeq + 1 }));
+    set((s) => ({ selection, selectionSeq: s.selectionSeq + 1, sheetOpen: false }));
   },
   startDrawing: () => {
     useSession.getState().clear();
@@ -82,4 +85,6 @@ export const useStore = create<State>((set) => ({
   setPanel: (panel) => set({ panel }),
   searchSeq: 0,
   requestSearch: () => set((s) => ({ searchSeq: s.searchSeq + 1 })),
+  sheetOpen: false,
+  setSheetOpen: (sheetOpen) => set({ sheetOpen }),
 }));
