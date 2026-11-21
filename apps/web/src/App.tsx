@@ -7,6 +7,7 @@ import { ParcelPanel } from "./components/ParcelPanel";
 import { SearchBox } from "./components/SearchBox";
 import { ServiceStatusList } from "./components/ServiceStatusList";
 import { ViewSwitch } from "./components/ViewSwitch";
+import logoUrl from "./design-system/assets/Logos/ilana-logo.svg";
 import { MapView } from "./map/MapView";
 import { PrintSummary } from "./results/PrintSummary";
 import type { TerrainGrid } from "./scene/terrainGrid";
@@ -44,18 +45,17 @@ export default function App() {
       <div className="app-shell flex h-full flex-col-reverse lg:flex-row">
         <aside
           aria-label="Parcelle"
-          className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-lichen-3 bg-lichen lg:max-h-none lg:shrink-0 lg:border-t-0 lg:border-r ${hasEstimation ? "lg:w-[420px]" : "lg:w-[380px]"}`}
+          className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-line bg-surface lg:max-h-none lg:shrink-0 lg:border-t-0 lg:border-r ${hasEstimation ? "lg:w-[420px]" : "lg:w-[380px]"}`}
         >
-          <header className="flex items-center gap-2.5 px-5 pt-4 pb-3">
-            <img src="/favicon.svg" alt="" className="size-7" />
-            <span className="text-xl font-semibold tracking-tight">Sylva</span>
-            <span className="ml-auto text-sm text-mousse">Estimer une forêt</span>
+          <header className="flex items-center gap-2.5 px-5 pt-3 pb-2">
+            <img src={logoUrl} alt="Ilana" className="h-9 w-auto" />
+            <span className="ml-auto text-sm text-ink-muted">Estimer une forêt</span>
           </header>
           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5">
             <SearchBox />
             <ParcelPanel />
           </div>
-          <footer className="space-y-2 border-t border-lichen-3 px-5 py-3">
+          <footer className="space-y-2 border-t border-line px-5 py-3">
             <Disclaimer />
             <ServiceStatusList />
           </footer>
@@ -63,7 +63,7 @@ export default function App() {
 
         {/* @container : les barres d'outils se placent selon la largeur de la zone carte/3D. */}
         <main className="@container relative min-h-0 flex-1">
-          <h1 className="sr-only">Sylva, estimation de parcelles forestières</h1>
+          <h1 className="sr-only">Ilana, estimation de parcelles forestières</h1>
           {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
           {/* inert : ni focus clavier ni exposition aux lecteurs d'écran quand la 3D est affichée. */}
           <div className={show3d ? "invisible" : undefined} inert={show3d}>
@@ -79,10 +79,10 @@ export default function App() {
             </div>
           </div>
           {hasEstimation && (
-            <div className={show3d ? "absolute inset-0 z-[5] bg-lichen" : "hidden"}>
+            <div className={show3d ? "absolute inset-0 z-[5] bg-surface" : "hidden"}>
               <Suspense
                 fallback={
-                  <p className="absolute inset-0 grid place-items-center text-mousse">
+                  <p className="absolute inset-0 grid place-items-center text-ink-muted">
                     Chargement de la vue 3D…
                   </p>
                 }

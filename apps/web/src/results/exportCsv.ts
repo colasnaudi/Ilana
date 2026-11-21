@@ -2,7 +2,7 @@ import type { EstimationResult } from "../estimation";
 import type { TreeBuffer } from "../scene/treeBuffer";
 
 export const CSV_DISCLAIMER =
-  "Estimation indicative calculée par Sylva à partir du LiDAR HD IGN et de coefficients à " +
+  "Estimation indicative calculée par Ilana à partir du LiDAR HD IGN et de coefficients à " +
   "calibrer ; ne remplace pas une expertise forestière.";
 
 /** Nombre au format français (virgule décimale), sans séparateur de milliers. */

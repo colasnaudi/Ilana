@@ -24,8 +24,9 @@ import { ATTRIBUTION, IGN, INITIAL_VIEW, MIN_SELECT_ZOOM } from "./ign";
 
 setWorkerUrl(workerUrl);
 
-const RESIN = "#f0a92b";
-const SHADE = "#14251c";
+// Tokens Ilana : résine (seul signal chaud, visible sur l'orthophoto) et night.
+const RESIN = "#e89a55";
+const SHADE = "#0e1d15";
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
 
 /** Polygone « monde » percé des contours extérieurs de la sélection. */
@@ -177,13 +178,13 @@ export function MapView() {
       const { draft: pts, finishDrawing, notify } = useStore.getState();
       const g = closeRing(pts);
       if (!g) {
-        notify({ tone: "info", text: "Placez au moins trois points pour fermer la zone." });
+        notify({ tone: "info", text: "Place au moins trois points pour fermer la zone." });
         return;
       }
       if (selfIntersects(pts)) {
         notify({
           tone: "error",
-          text: "Le contour se croise. Retirez le dernier point (Retour arrière) et reprenez.",
+          text: "Le contour se croise. Retire le dernier point (Retour arrière) et reprends.",
         });
         return;
       }
@@ -203,7 +204,7 @@ export function MapView() {
       if (map.getZoom() < MIN_SELECT_ZOOM) {
         st.notify({
           tone: "info",
-          text: "Rapprochez-vous pour choisir une parcelle : le cadastre s'affiche en zoomant.",
+          text: "Rapproche-toi pour choisir une parcelle : le cadastre s'affiche en zoomant.",
         });
         return;
       }
@@ -330,7 +331,7 @@ export function MapView() {
         ref={container}
         className="h-full w-full"
         role="application"
-        aria-label="Carte : cliquez sur une parcelle pour la sélectionner"
+        aria-label="Carte : clique sur une parcelle pour la sélectionner"
       />
     </div>
   );

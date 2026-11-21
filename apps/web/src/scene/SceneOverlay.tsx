@@ -33,7 +33,7 @@ function TreeCard({
     );
   }
   return (
-    <div className="w-60 rounded-md bg-ombre px-4 py-3 text-sm text-lichen shadow-lg">
+    <div className="w-60 rounded-md bg-brand px-4 py-3 text-sm text-on-brand shadow-md">
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <p className="font-semibold">
           {regen ? "Jeune arbre" : "Arbre"} n° {nf(v.id[index]! + 1)}
@@ -42,7 +42,7 @@ function TreeCard({
           <button
             type="button"
             onClick={() => useSession.getState().pin(null)}
-            className="rounded px-1 text-lichen-3 hover:text-lichen"
+            className="rounded-sm px-1 text-on-brand/75 hover:text-on-brand"
             aria-label="Fermer la fiche"
           >
             ✕
@@ -52,13 +52,13 @@ function TreeCard({
       <dl className="space-y-0.5">
         {rows.map(([k, val]) => (
           <div key={k} className="flex justify-between gap-3">
-            <dt className="text-lichen-3">{k}</dt>
+            <dt className="text-on-brand/75">{k}</dt>
             <dd className="tabular">{val}</dd>
           </div>
         ))}
       </dl>
       {regen && (
-        <p className="mt-1 text-xs text-lichen-3">Moins de 5 m : compté comme régénération.</p>
+        <p className="mt-1 text-xs text-on-brand/75">Moins de 5 m : compté comme régénération.</p>
       )}
     </div>
   );
@@ -90,7 +90,7 @@ export function SceneOverlay({
         <div
           role="radiogroup"
           aria-label="Couleur des arbres"
-          className="pointer-events-auto flex rounded-md border border-lichen-3 bg-lichen p-0.5 text-sm"
+          className="pointer-events-auto flex rounded-md border border-line bg-surface-raised p-0.5 shadow-md text-sm"
         >
           {MODES.map((m) => (
             <button
@@ -99,7 +99,7 @@ export function SceneOverlay({
               role="radio"
               aria-checked={colorMode === m.id}
               onClick={() => setColorMode(m.id)}
-              className={`rounded px-3 py-1.5 ${colorMode === m.id ? "bg-ombre text-lichen" : "text-ombre hover:bg-lichen-2"}`}
+              className={`rounded-sm px-3 py-1.5 ${colorMode === m.id ? "bg-brand text-on-brand" : "text-ink hover:bg-surface-sunken"}`}
             >
               {m.label}
             </button>
@@ -108,19 +108,19 @@ export function SceneOverlay({
         <button
           type="button"
           onClick={onRecenter}
-          className="pointer-events-auto rounded-md border border-lichen-3 bg-lichen px-3 py-2 text-sm hover:bg-lichen-2"
+          className="pointer-events-auto rounded-md border border-line bg-surface-raised px-3 py-2 text-sm font-semibold shadow-md hover:bg-surface-sunken"
         >
           Recentrer
         </button>
       </div>
 
       {treeCount > 0 && (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-lichen/90 px-3 py-2 text-xs">
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-surface-raised/90 shadow-sm px-3 py-2 text-xs">
           <p className="mb-1 font-semibold">
             {mode.label} des arbres{colorMode === "value" ? " (valeur centrale)" : ""}
           </p>
           <div className="h-2 w-44 rounded-full" style={{ background: RAMP_CSS }} aria-hidden />
-          <div className="tabular mt-0.5 flex justify-between text-mousse">
+          <div className="tabular mt-0.5 flex justify-between text-ink-muted">
             <span>
               {nf(domain[0], mode.digits)} {mode.unit}
             </span>
@@ -134,7 +134,7 @@ export function SceneOverlay({
       {running && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-ombre px-4 py-2 text-sm text-lichen"
+          className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-brand px-4 py-2 text-sm text-on-brand"
         >
           {stageLabel(stream.stage)}
           {stream.treeCount > 0 && (

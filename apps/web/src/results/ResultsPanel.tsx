@@ -22,7 +22,7 @@ function NoTrees({ regen }: { regen: number }) {
   return (
     <section role="status" className="space-y-2">
       <h3 className="text-base font-semibold">Aucun arbre de plus de 5 m repéré</h3>
-      <p className="text-sm text-ombre-2">
+      <p className="text-sm text-ink">
         Les relevés LiDAR ne montrent pas de peuplement adulte sur cette zone : coupe récente, jeune
         plantation, lande ou terrain non boisé. Aucune valeur de bois sur pied n'est estimée.
       </p>
@@ -33,7 +33,7 @@ function NoTrees({ regen }: { regen: number }) {
           {regen > 1 ? " ont" : " a"} été repéré{regen > 1 ? "s" : ""}.
         </p>
       )}
-      <p className="text-xs text-mousse">
+      <p className="text-xs text-ink-muted">
         Les relevés datent de l'acquisition LiDAR HD : une plantation plus récente n'y figure pas.
       </p>
     </section>
@@ -41,25 +41,31 @@ function NoTrees({ regen }: { regen: number }) {
 }
 
 const CONF_ICON: Record<string, string> = { elevee: "●●●", moyenne: "●●○", faible: "●○○" };
+/** Couleur d'état d'Ilana, toujours accompagnée du libellé. */
+const CONF_COLOR: Record<string, string> = {
+  elevee: "text-success",
+  moyenne: "text-warning",
+  faible: "text-danger",
+};
 
 function Confidence({ r }: { r: EstimationResult }) {
   const c = r.confidence;
   return (
     <section aria-labelledby="conf-title" className="space-y-1.5">
       <h3 id="conf-title" className="flex items-center gap-2 text-sm font-semibold">
-        <span aria-hidden className="tracking-tight text-pin">
+        <span aria-hidden className={`tracking-tight ${CONF_COLOR[c.level]}`}>
           {CONF_ICON[c.level]}
         </span>
         {CONFIDENCE_LABEL[c.level]}
       </h3>
       {c.reasons.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-5 text-sm text-ombre-2">
+        <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink">
           {c.reasons.map((x) => (
             <li key={x.code}>{x.message}</li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-mousse">
+      <p className="text-xs text-ink-muted">
         Les coefficients (diamètre, volume, croissance, prix) sont des valeurs de départ encore à
         calibrer sur le terrain.
       </p>
@@ -87,7 +93,7 @@ function PriceTable({ cfg, speciesCode }: { cfg: SpeciesConfig; speciesCode: str
       <summary className="cursor-pointer">Barèmes par catégorie ({cfg.price_unit})</summary>
       <table className="tabular mt-2 w-full">
         <thead>
-          <tr className="text-left text-xs text-mousse">
+          <tr className="text-left text-xs text-ink-muted">
             <th className="font-normal">Catégorie</th>
             <th className="text-right font-normal">Bas</th>
             <th className="text-right font-normal">Central</th>
@@ -109,7 +115,7 @@ function PriceTable({ cfg, speciesCode }: { cfg: SpeciesConfig; speciesCode: str
                     aria-label={`${c.label}, prix ${k === "low" ? "bas" : k === "central" ? "central" : "haut"} en euros par mètre cube`}
                     value={current(c.code, c.price)[k]}
                     onChange={(e) => update(c.code, c.price, k, e.target.value)}
-                    className="w-full rounded border border-lichen-3 bg-white px-1.5 py-1 text-right"
+                    className="w-full rounded-sm border border-line-strong bg-surface-sunken px-1.5 py-1 text-right"
                   />
                 </td>
               ))}
@@ -117,7 +123,7 @@ function PriceTable({ cfg, speciesCode }: { cfg: SpeciesConfig; speciesCode: str
           ))}
         </tbody>
       </table>
-      <p className="mt-1 text-xs text-mousse">
+      <p className="mt-1 text-xs text-ink-muted">
         Valeurs par défaut : ordres de grandeur à vérifier localement.
       </p>
     </details>
@@ -156,7 +162,7 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
         <button
           type="button"
           onClick={resetParams}
-          className="text-xs text-mousse underline-offset-2 hover:underline"
+          className="text-xs text-ink-muted underline-offset-2 hover:underline"
         >
           Réinitialiser
         </button>
@@ -167,7 +173,7 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
         <select
           value={params.species}
           onChange={(e) => setParams({ species: e.target.value, price_overrides: null })}
-          className="w-full rounded-md border border-lichen-3 bg-white px-3 py-2"
+          className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
         >
           {Object.entries(cfg.species).map(([code, sp]) => (
             <option key={code} value={code}>
@@ -177,23 +183,23 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
         </select>
       </label>
       {group && group !== detectionGroup && (
-        <div role="note" className="space-y-2 rounded-md border border-ecorce/40 px-3 py-2 text-sm">
+        <div role="note" className="space-y-2 rounded-md border border-danger/40 px-3 py-2 text-sm">
           <p>
             Les arbres ont été repérés avec les réglages des{" "}
             {detectionGroup === "resineux" ? "résineux" : "feuillus"}. Pour des{" "}
-            {group === "resineux" ? "résineux" : "feuillus"}, relancez le repérage : le comptage
-            peut changer.
+            {group === "resineux" ? "résineux" : "feuillus"}, relance le repérage : le comptage peut
+            changer.
           </p>
           <button
             type="button"
             onClick={() => rerun.mutate()}
             disabled={rerun.isPending}
-            className="rounded-md bg-ombre px-3 py-1.5 text-lichen hover:bg-ombre-2 disabled:opacity-60"
+            className="rounded-md bg-brand px-3 py-1.5 text-on-brand hover:bg-brand/90 disabled:opacity-60"
           >
             {rerun.isPending ? "Envoi…" : "Relancer le repérage"}
           </button>
           {rerun.isError && (
-            <p role="alert" className="text-ecorce">
+            <p role="alert" className="text-danger">
               {rerun.error instanceof ApiError
                 ? rerun.error.message
                 : "Le traitement n'a pas pu démarrer."}
@@ -213,9 +219,9 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
             onChange={(e) =>
               setParams({ age_years: e.target.value ? Number(e.target.value) : null })
             }
-            className="tabular w-24 rounded-md border border-lichen-3 bg-white px-3 py-2"
+            className="tabular w-24 rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
           />
-          <span className="text-mousse">ans, facultatif</span>
+          <span className="text-ink-muted">ans, facultatif</span>
         </span>
       </label>
 
@@ -231,7 +237,7 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
           step={0.05}
           value={factor}
           onChange={(e) => setParams({ price_factor: Number(e.target.value) })}
-          className="w-full accent-[var(--color-pin)]"
+          className="w-full accent-[var(--accent)]"
         />
       </label>
       <PriceTable cfg={cfg} speciesCode={params.species} />
@@ -248,7 +254,7 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
           step={0.05}
           value={rate}
           onChange={(e) => setParams({ harvest_rate: Number(e.target.value) })}
-          className="w-full accent-[var(--color-pin)]"
+          className="w-full accent-[var(--accent)]"
         />
       </label>
     </section>
@@ -267,7 +273,7 @@ export function ResultsPanel() {
   const detectionGroup = cfg?.species[est.params.species]?.group ?? "resineux";
   const bars = useMemo(() => (r ? categoryBars(r, cfg) : []), [r, cfg]);
   const summary = useSession((s) => s.stream?.result?.summary ?? null);
-  if (!r || !cfg) return <p className="text-sm text-mousse">Calcul des indicateurs…</p>;
+  if (!r || !cfg) return <p className="text-sm text-ink-muted">Calcul des indicateurs…</p>;
   if (r.tree_count === 0) return <NoTrees regen={summary?.regen_count ?? 0} />;
   const harvest = r.harvest;
   const sparse = summary ? summary.canopy_cover < SPARSE_COVER : false;
@@ -275,11 +281,11 @@ export function ResultsPanel() {
   return (
     <div className="space-y-6">
       <section aria-labelledby="value-title">
-        <h3 id="value-title" className="text-sm text-mousse">
+        <h3 id="value-title" className="text-sm text-ink-muted">
           Valeur indicative du bois sur pied
         </h3>
-        <p className="tabular text-[1.7rem] leading-tight font-semibold">{rangeText(r.value)}</p>
-        <p className="tabular text-sm text-ombre-2">
+        <p className="kpi mt-1">{rangeText(r.value)}</p>
+        <p className="tabular text-sm text-ink">
           Valeur centrale {euros(r.value.central)}, soit {euros(r.value_per_ha.central)} par hectare
         </p>
         {harvest.rate > 0 && (
@@ -291,7 +297,7 @@ export function ResultsPanel() {
       </section>
 
       {sparse && summary && (
-        <p role="note" className="rounded-md border border-ecorce/40 px-3 py-2 text-sm">
+        <p role="note" className="rounded-md border border-danger/40 px-3 py-2 text-sm">
           Zone peu boisée : les arbres de plus de 5 m ne couvrent que{" "}
           {nf(summary.canopy_cover * 100)} % de la surface. Les montants à l'hectare sont faibles
           pour cette raison.
@@ -307,9 +313,9 @@ export function ResultsPanel() {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
           {keyIndicators(r).map(([k, v, sub]) => (
             <div key={k}>
-              <dt className="text-xs text-mousse">{k}</dt>
+              <dt className="text-xs text-ink-muted">{k}</dt>
               <dd className="tabular text-base font-semibold">{v}</dd>
-              {sub && <dd className="text-xs text-mousse">{sub}</dd>}
+              {sub && <dd className="text-xs text-ink-muted">{sub}</dd>}
             </div>
           ))}
         </dl>
@@ -330,16 +336,16 @@ export function ResultsPanel() {
           <button
             type="button"
             onClick={() =>
-              downloadText(`sylva-arbres-${est.parcel_idu ?? "zone"}.csv`, treesCsv(treeBuffer, r))
+              downloadText(`ilana-arbres-${est.parcel_idu ?? "zone"}.csv`, treesCsv(treeBuffer, r))
             }
-            className="rounded-md border border-lichen-3 bg-white px-3 py-2 text-sm hover:bg-lichen-2"
+            className="rounded-md border border-line-strong bg-surface-raised px-3 py-2 text-sm font-semibold hover:bg-surface-sunken"
           >
             Arbres (CSV)
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-md border border-lichen-3 bg-white px-3 py-2 text-sm hover:bg-lichen-2"
+            className="rounded-md border border-line-strong bg-surface-raised px-3 py-2 text-sm font-semibold hover:bg-surface-sunken"
           >
             Imprimer le résumé
           </button>

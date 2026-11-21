@@ -1,26 +1,53 @@
 @import "tailwindcss";
-@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource/nunito/latin-800.css";
+@import "@fontsource-variable/manrope";
+/* Design system Ilana (copie de l'export, ne pas modifier : voir design-system/README.md). */
+@import "./design-system/tokens.css";
 
 /*
- * Palette tirée de la forêt landaise : ombre du pin (texte), lichen (panneaux, froid et clair),
- * résine (unique accent : parcelle sélectionnée et action principale), mousse (secondaire),
- * écorce brûlée (erreurs). Contrastes vérifiés AA sur le fond lichen.
+ * Les utilitaires Tailwind lisent les tokens sémantiques d'Ilana : bg-surface, text-ink,
+ * border-line, bg-brand… Les tokens de rayon et d'ombre portent les mêmes noms que ceux de
+ * Tailwind (rounded-md, shadow-md) : tokens.css, hors couche, a priorité.
  */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-resin: var(--resin);
+  --color-resin-ink: var(--resin-ink);
+  --color-night: var(--night);
+  --color-canopy-1: var(--canopy-1);
+  --color-canopy-2: var(--canopy-2);
+  --color-canopy-3: var(--canopy-3);
+  --color-canopy-4: var(--canopy-4);
+  --color-canopy-5: var(--canopy-5);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
 @theme {
-  --color-ombre: #14251c;
-  --color-ombre-2: #2b3d32;
-  --color-lichen: #e9eee6;
-  --color-lichen-2: #dce4d7;
-  --color-lichen-3: #c7d2c1;
-  --color-resine: #f0a92b;
-  --color-resine-2: #f6c66b;
-  --color-mousse: #4a6645;
-  --color-ecorce: #a63d28;
-  /* Marques de données (barres) : vert de pin validé (clarté, chroma, contraste sur lichen). */
-  --color-pin: #2f7a4f;
-  --font-sans:
-    "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+  --font-display: "Nunito", ui-rounded, system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(14, 29, 21, 0.08);
+  --shadow-md: 0 6px 20px rgba(14, 29, 21, 0.12);
+}
+
+:root {
+  /* Manrope est servie en police variable par fontsource, sous ce nom. */
+  --font-sans: "Manrope Variable", "Manrope", system-ui, sans-serif;
 }
 
 html,
@@ -30,10 +57,9 @@ body,
 }
 
 body {
-  background: var(--color-lichen);
-  color: var(--color-ombre);
-  font-size: 15px;
-  line-height: 1.5;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -42,7 +68,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-resine);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -55,20 +81,21 @@ body {
   }
 }
 
-/* Contrôles MapLibre accordés à la palette */
+/* Contrôles MapLibre accordés à Ilana */
 .maplibregl-ctrl-group {
-  border-radius: 6px;
-  box-shadow: none !important;
-  border: 1px solid var(--color-lichen-3);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md) !important;
+  border: 1px solid var(--line);
+  overflow: hidden;
 }
 /* Liens de l'attribution : soulignés (pas seulement distingués par la couleur). */
 .maplibregl-ctrl-attrib a {
   text-decoration: underline;
 }
 .maplibregl-ctrl-scale {
-  background: color-mix(in srgb, var(--color-lichen) 85%, transparent);
-  border-color: var(--color-ombre);
-  color: var(--color-ombre);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 /* Impression : seul le résumé est imprimé. */

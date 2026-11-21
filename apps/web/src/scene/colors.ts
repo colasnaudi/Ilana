@@ -1,11 +1,18 @@
-/** Rampe séquentielle des arbres : paille (faible) → vert de pin → vert profond (fort). */
-const STOPS: [number, number, number][] = [
-  [0.95, 0.9, 0.62],
-  [0.5, 0.69, 0.41],
-  [0.12, 0.36, 0.29],
+/**
+ * Rampe de hauteur d'Ilana (canopy-5, plus bas et sombre, à canopy-1, plus haut et clair),
+ * conçue pour le fond « night » de la scène. Valeurs de design-system/tokens.css.
+ */
+const CANOPY = ["#2f5d3f", "#3e9a62", "#5fbf7a", "#8be38f", "#c9f27b"];
+const rgb = (hex: string): [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16) / 255,
+  parseInt(hex.slice(3, 5), 16) / 255,
+  parseInt(hex.slice(5, 7), 16) / 255,
 ];
-export const RAMP_CSS = "linear-gradient(90deg, #f2e69e, #7fb069, #1f5c4a)";
-export const RESIN_RGB: [number, number, number] = [0.94, 0.66, 0.17];
+const STOPS = CANOPY.map(rgb);
+export const RAMP_CSS = `linear-gradient(90deg, ${CANOPY.join(", ")})`;
+/** Arbre survolé ou épinglé : résine du thème sombre (lisible sur night). */
+export const RESIN_HEX = "#e89a55";
+export const RESIN_RGB = rgb(RESIN_HEX);
 
 export function ramp(t: number): [number, number, number] {
   const u = Math.min(Math.max(t, 0), 1) * (STOPS.length - 1);

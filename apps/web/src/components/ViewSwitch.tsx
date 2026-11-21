@@ -12,7 +12,7 @@ export function ViewSwitch() {
     <div
       role="radiogroup"
       aria-label="Vue"
-      className="pointer-events-auto flex rounded-md border border-lichen-3 bg-lichen p-0.5 text-sm"
+      className="pointer-events-auto flex rounded-md border border-line bg-surface-raised p-0.5 shadow-md text-sm"
     >
       {VIEWS.map((v) => (
         <button
@@ -21,7 +21,7 @@ export function ViewSwitch() {
           role="radio"
           aria-checked={view === v.id}
           onClick={() => setView(v.id)}
-          className={`rounded px-3 py-1.5 ${view === v.id ? "bg-ombre text-lichen" : "text-ombre hover:bg-lichen-2"}`}
+          className={`rounded-sm px-3 py-1.5 ${view === v.id ? "bg-brand text-on-brand" : "text-ink hover:bg-surface-sunken"}`}
         >
           {v.label}
         </button>

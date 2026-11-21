@@ -79,7 +79,7 @@ export function useEstimationStream(
           status: "error",
           errorCode: "connection_lost",
           error:
-            "La connexion au serveur a été interrompue. Rechargez la page pour reprendre le suivi.",
+            "La connexion au serveur a été interrompue. Recharge la page pour reprendre le suivi.",
         }));
       }
     };

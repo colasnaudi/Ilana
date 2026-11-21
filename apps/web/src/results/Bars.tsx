@@ -2,8 +2,9 @@ import { useId, useState, type ReactNode } from "react";
 import { nf } from "../lib/labels";
 import { niceTicks } from "./scale";
 
-const BAR = "var(--color-pin)";
-const GRID = "var(--color-lichen-3)";
+/** Hauteurs : vert de la rampe canopy d'Ilana (lien avec la 3D). */
+const BAR = "var(--canopy-4)";
+const GRID = "var(--line)";
 
 /** Rectangle à extrémité de donnée arrondie (4 px), base carrée. */
 function barPath(x: number, y: number, w: number, h: number, orient: "up" | "right"): string {
@@ -20,7 +21,7 @@ function Tooltip({ left, top, children }: { left: string; top: string; children:
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded bg-ombre px-2 py-1 text-xs whitespace-nowrap text-lichen"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-sm bg-brand px-2 py-1 text-xs whitespace-nowrap text-on-brand"
       style={{ left, top: `calc(${top} - 6px)` }}
     >
       {children}
@@ -31,11 +32,11 @@ function Tooltip({ left, top, children }: { left: string; top: string; children:
 function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
   return (
     <details className="mt-1 text-xs">
-      <summary className="cursor-pointer text-mousse">Voir le tableau</summary>
+      <summary className="cursor-pointer text-ink-muted">Voir le tableau</summary>
       <table className="tabular mt-1 w-full">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="text-left text-mousse">
+          <tr className="text-left text-ink-muted">
             {head.map((h, i) => (
               <th key={h} scope="col" className={`font-normal ${i ? "text-right" : ""}`}>
                 {h}
@@ -101,7 +102,7 @@ export function HeightHistogram({ counts: all, binM }: { counts: number[]; binM:
                 x={pad.l - 6}
                 y={y(t) + 3.5}
                 textAnchor="end"
-                className="fill-mousse text-[10px]"
+                className="fill-ink-muted text-[10px]"
               >
                 {nf(t)}
               </text>
@@ -137,7 +138,7 @@ export function HeightHistogram({ counts: all, binM }: { counts: number[]; binM:
                     x={pad.l + i * slot}
                     y={H - 6}
                     textAnchor="middle"
-                    className="fill-mousse text-[10px]"
+                    className="fill-ink-muted text-[10px]"
                   >
                     {nf((i + first) * binM)}
                   </text>
@@ -145,7 +146,7 @@ export function HeightHistogram({ counts: all, binM }: { counts: number[]; binM:
               </g>
             );
           })}
-          <text x={W - pad.r} y={H - 6} textAnchor="end" className="fill-mousse text-[10px]">
+          <text x={W - pad.r} y={H - 6} textAnchor="end" className="fill-ink-muted text-[10px]">
             m
           </text>
         </svg>
@@ -200,15 +201,15 @@ export function CategoryBars({ items }: { items: CategoryBar[] }) {
           >
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span>
-                {c.label} <span className="text-mousse">{c.range}</span>
+                {c.label} <span className="text-ink-muted">{c.range}</span>
               </span>
-              <span className="tabular text-mousse">{nf(c.count)} arbres</span>
+              <span className="tabular text-ink-muted">{nf(c.count)} arbres</span>
             </div>
             <div className="mt-1 flex items-center gap-2">
               {/* Barre en HTML : extrémité de donnée arrondie (4 px), base carrée. */}
               <div className="h-2.5 min-w-0 flex-1" aria-hidden>
                 <div
-                  className="h-full rounded-r-[4px] bg-pin"
+                  className="h-full rounded-r-[4px] bg-resin"
                   style={{ width: `${Math.max(1, (c.volume / max) * 100)}%` }}
                 />
               </div>
@@ -217,7 +218,7 @@ export function CategoryBars({ items }: { items: CategoryBar[] }) {
             {hover === c.code && (
               <div
                 role="tooltip"
-                className="absolute right-0 bottom-full z-10 mb-1 rounded bg-ombre px-2 py-1 text-xs text-lichen"
+                className="absolute right-0 bottom-full z-10 mb-1 rounded-sm bg-brand px-2 py-1 text-xs text-on-brand"
               >
                 Valeur :{" "}
                 <span className="tabular">

@@ -32,7 +32,7 @@ export function PrintSummary() {
   return (
     <article className="print-summary text-[11pt] leading-snug text-black">
       <header className="mb-4 border-b border-black pb-2">
-        <p className="text-sm">Sylva — estimation de parcelles forestières — {date}</p>
+        <p className="text-sm">Ilana, estimation de parcelles forestières, le {date}</p>
         <h1 className="text-2xl font-semibold">
           {parcel
             ? `Parcelle ${parcel.section.replace(/^0/, "")} ${Number(parcel.numero)}, ${parcel.commune} (${parcel.code_insee})`

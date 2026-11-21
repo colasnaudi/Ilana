@@ -11,7 +11,7 @@ describe("App", () => {
   it("guide l'utilisateur et affiche l'avertissement", async () => {
     mockApi({ "/api/health": { status: "ok", version: "0", pipeline_version: "0", services: {} } });
     renderWithQuery(<App />);
-    expect(screen.getByRole("heading", { name: "Choisissez une parcelle" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choisis une parcelle" })).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent("Estimation indicative");
     expect(screen.getByTestId("carte")).toBeInTheDocument();
     expect(await screen.findByText("Services opérationnels")).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe("App", () => {
     );
     renderWithQuery(<App />);
     expect(
-      await screen.findByText("Le serveur Sylva ne répond pas. Vérifiez votre connexion."),
+      await screen.findByText("Le serveur Ilana ne répond pas. Vérifie ta connexion."),
     ).toBeInTheDocument();
   });
 });

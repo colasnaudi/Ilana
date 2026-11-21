@@ -23,7 +23,7 @@ export const IGN = {
 };
 
 export const ATTRIBUTION =
-  '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> — Licence Ouverte';
+  '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a>, Licence Ouverte';
 
 /** Zone pilote : massif landais. */
 export const INITIAL_VIEW = { center: [-0.95, 44.25] as [number, number], zoom: 9.2 };

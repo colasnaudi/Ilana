@@ -8,15 +8,15 @@ export function Notice() {
   return (
     <div
       role={error ? "alert" : "status"}
-      className={`pointer-events-auto flex max-w-md items-start gap-3 rounded-md px-4 py-2.5 text-sm shadow-lg ${
-        error ? "bg-ecorce text-white" : "bg-ombre text-lichen"
+      className={`pointer-events-auto flex max-w-md items-start gap-3 rounded-md px-4 py-2.5 text-sm shadow-md ${
+        error ? "bg-danger text-white" : "bg-brand text-on-brand"
       }`}
     >
       <p className="flex-1">{notice.text}</p>
       <button
         type="button"
         onClick={() => notify(null)}
-        className="-mr-1 rounded px-1 opacity-80 hover:opacity-100"
+        className="-mr-1 rounded-sm px-1 opacity-80 hover:opacity-100"
         aria-label="Fermer le message"
       >
         ✕

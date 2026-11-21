@@ -22,8 +22,8 @@ export function ServiceStatusList() {
         )
         .join(", ");
   return (
-    <p className="flex items-center gap-2 text-xs text-mousse" role="status">
-      <span aria-hidden className={`size-2 rounded-full ${ok ? "bg-mousse" : "bg-ecorce"}`} />
+    <p className="flex items-center gap-2 text-xs text-ink-muted" role="status">
+      <span aria-hidden className={`size-2 rounded-full ${ok ? "bg-success" : "bg-danger"}`} />
       {ok ? "Services opérationnels" : isError ? down : `Indisponible : ${down}`}
     </p>
   );

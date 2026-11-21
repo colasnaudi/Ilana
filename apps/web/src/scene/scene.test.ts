@@ -8,8 +8,9 @@ describe("couleurs", () => {
     const lum = (t: number) => ramp(t).reduce((a, b) => a + b, 0);
     expect(ramp(-1)).toEqual(ramp(0));
     expect(ramp(2)).toEqual(ramp(1));
-    expect(lum(0)).toBeGreaterThan(lum(0.5));
-    expect(lum(0.5)).toBeGreaterThan(lum(1));
+    // Rampe canopy : les arbres les plus hauts sont les plus clairs (fond night).
+    expect(lum(0)).toBeLessThan(lum(0.5));
+    expect(lum(0.5)).toBeLessThan(lum(1));
   });
 
   it("domaine robuste aux valeurs extrêmes", () => {

@@ -3,8 +3,9 @@ import { BufferAttribute, BufferGeometry, DoubleSide } from "three";
 import { pointInArea, type AreaGeometry } from "../lib/geo";
 import type { TerrainGrid } from "./terrainGrid";
 
-const INSIDE: [number, number, number] = [0.5, 0.45, 0.31]; // sol forestier (aiguilles, sable)
-const OUTSIDE: [number, number, number] = [0.25, 0.25, 0.2]; // hors parcelle, assombri comme en 2D
+// Sol forestier (aiguilles, sable) un ton sous les arbres, sur le fond night.
+const INSIDE: [number, number, number] = [0.42, 0.37, 0.26];
+const OUTSIDE: [number, number, number] = [0.13, 0.17, 0.14]; // hors parcelle, assombri comme en 2D
 
 /** Maillage du MNT en coordonnées locales (x est, y altitude, z sud). */
 export function Terrain({

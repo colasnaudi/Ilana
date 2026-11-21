@@ -17,7 +17,7 @@ import { EstimationProgress } from "./EstimationProgress";
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">
-      <dt className="text-mousse">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       <dd className="tabular text-right">{children}</dd>
     </div>
   );
@@ -45,13 +45,13 @@ export function ParcelPanel() {
   if (!selection) {
     return (
       <section aria-labelledby="choose-title" className="space-y-3">
-        <h2 id="choose-title" className="text-lg font-semibold">
-          Choisissez une parcelle
+        <h2 id="choose-title" className="font-display text-xl font-extrabold">
+          Choisis une parcelle
         </h2>
-        <ul className="space-y-2 text-ombre-2">
-          <li>Cherchez la commune, puis indiquez la section et le numéro cadastral.</li>
-          <li>Ou zoomez sur la carte et cliquez sur la parcelle.</li>
-          <li>Ou dessinez le contour d'un bois qui ne suit pas le cadastre.</li>
+        <ul className="space-y-2 text-ink">
+          <li>Cherche la commune, puis indique la section et le numéro cadastral.</li>
+          <li>Ou zoome sur la carte et clique sur la parcelle.</li>
+          <li>Ou dessine le contour d'un bois qui ne suit pas le cadastre.</li>
         </ul>
       </section>
     );
@@ -64,13 +64,13 @@ export function ParcelPanel() {
     <section aria-labelledby="parcel-title" className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="parcel-title" className="text-lg leading-snug font-semibold">
+          <h2 id="parcel-title" className="font-display text-xl leading-snug font-extrabold">
             {parcel
               ? `Parcelle ${parcel.section.replace(/^0/, "")} ${Number(parcel.numero)}`
               : "Zone dessinée"}
           </h2>
           {parcel && (
-            <p className="text-sm text-mousse">
+            <p className="text-sm text-ink-muted">
               {parcel.commune} ({parcel.code_insee})
             </p>
           )}
@@ -78,13 +78,13 @@ export function ParcelPanel() {
         <button
           type="button"
           onClick={() => select(null)}
-          className="rounded px-2 py-1 text-sm text-mousse hover:bg-lichen-2"
+          className="rounded-sm px-2 py-1 text-sm text-ink-muted hover:bg-surface-sunken"
         >
           Changer
         </button>
       </div>
 
-      <dl className="divide-y divide-lichen-3 border-y border-lichen-3 text-sm">
+      <dl className="divide-y divide-line border-y border-line text-sm">
         <Row label="Surface">{formatArea(area)}</Row>
         {parcel?.contenance_m2 != null && (
           <Row label="Surface au cadastre">{formatArea(parcel.contenance_m2 / 10_000)}</Row>
@@ -103,10 +103,10 @@ export function ParcelPanel() {
           {shares.map((s) => (
             <li key={s.code_tfv + s.tfv} className="flex items-center gap-2">
               <span
-                className="h-1.5 rounded-full bg-mousse"
+                className="h-1.5 rounded-full bg-resin"
                 style={{ width: `${Math.max(4, s.share * 100)}px` }}
               />
-              <span className="tabular w-10 text-right text-mousse">{nf(s.share * 100)} %</span>
+              <span className="tabular w-10 text-right text-ink-muted">{nf(s.share * 100)} %</span>
               <span>{s.tfv}</span>
             </li>
           ))}
@@ -116,7 +116,7 @@ export function ParcelPanel() {
       {cover.data && !cover.data.is_forest && (
         <p
           role="alert"
-          className="rounded-md border border-ecorce/40 px-3 py-2 text-sm text-ecorce"
+          className="rounded-md border border-danger/40 px-3 py-2 text-sm text-danger"
         >
           D'après la BD Forêt, cette zone est surtout non boisée. Le calcul reste possible mais
           risque de compter peu d'arbres.
@@ -185,7 +185,7 @@ function EstimateForm({
         <select
           value={speciesCode}
           onChange={(e) => setChosen(e.target.value)}
-          className="w-full rounded-md border border-lichen-3 bg-white px-3 py-2"
+          className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
         >
           {Object.entries(species.data?.species ?? {}).map(([code, sp]) => (
             <option key={code} value={code}>
@@ -196,7 +196,7 @@ function EstimateForm({
         </select>
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block font-semibold">Âge du peuplement, si vous le connaissez</span>
+        <span className="mb-1 block font-semibold">Âge du peuplement, si tu le connais</span>
         <span className="flex items-center gap-2">
           <input
             type="number"
@@ -204,22 +204,22 @@ function EstimateForm({
             max={300}
             value={age}
             onChange={(e) => setAge(e.target.value)}
-            className="tabular w-24 rounded-md border border-lichen-3 bg-white px-3 py-2"
+            className="tabular w-24 rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
           />
-          <span className="text-mousse">ans</span>
+          <span className="text-ink-muted">ans</span>
         </span>
-        <span className="mt-1 block text-mousse">
+        <span className="mt-1 block text-ink-muted">
           Il précise l'estimation de la croissance annuelle.
         </span>
       </label>
 
       {tooLargeLimit !== null && (
-        <p role="alert" className="text-sm text-ecorce">
-          La zone dépasse {nf(tooLargeLimit)} ha, la limite actuelle. Dessinez une zone plus petite.
+        <p role="alert" className="text-sm text-danger">
+          La zone dépasse {nf(tooLargeLimit)} ha, la limite actuelle. Dessine une zone plus petite.
         </p>
       )}
       {start.isError && (
-        <p role="alert" className="text-sm text-ecorce">
+        <p role="alert" className="text-sm text-danger">
           {start.error instanceof ApiError
             ? start.error.message
             : "L'estimation n'a pas pu démarrer."}
@@ -228,7 +228,7 @@ function EstimateForm({
       <button
         type="submit"
         disabled={tooLargeLimit !== null || !speciesCode || start.isPending}
-        className="w-full rounded-md bg-resine px-4 py-3 text-base font-semibold text-ombre hover:bg-resine-2 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-md bg-brand px-4 py-3 text-base font-bold text-on-brand hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {start.isPending ? "Envoi…" : "Estimer cette parcelle"}
       </button>

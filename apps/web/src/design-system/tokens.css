@@ -1,0 +1,152 @@
+/* Ilana — generated from tokens.json */
+:root,
+[data-theme="light"] {
+  --surface: #fbf9f3; /* Fond de page. Tout le texte ink et ink-muted y est lisible dans les deux thèmes. */
+  --surface-raised: #ffffff; /* Cartes, panneaux, menus posés sur surface. */
+  --surface-sunken: #f5f1e6; /* Crème : zones en retrait, fond des scènes et des champs de saisie. */
+  --line: #e4dfd0; /* Séparateurs et bordures de cartes. Décoratif, jamais seul pour un état. */
+  --line-strong: #7c8c77; /* Bordure des champs et des contrôles (3:1 sur surface). */
+  --ink: #1e3a2b; /* Texte principal sur surface, surface-raised, surface-sunken et accent-soft. */
+  --ink-muted: #4a6347; /* Texte secondaire, légendes, libellés sur surface et surface-raised. */
+  --brand: #1e3a2b; /* Vert sapin : la couleur de la marque. Bouton principal, en-têtes de marque, icône d'app. */
+  --on-brand: #f5f1e6; /* Texte et icônes posés sur brand. */
+  --accent: #2f7a4a; /* Vert vivant : liens, sélection, focus, valeurs mises en avant. Lisible en texte sur surface. */
+  --on-accent: #ffffff; /* Texte posé sur un aplat accent. */
+  --accent-soft: #cfe3c2; /* Fond léger d'éléments sélectionnés, badges, zones de parcelle. Texte en ink ou accent. */
+  --resin: #c46a1f; /* Orange résine : signal chaud, graphiques et icônes. Pas pour du texte sur fond clair (3,7:1). */
+  --resin-ink: #9a4f12; /* Texte orange sur surface, par exemple une valeur en hausse ou un avertissement. */
+  --night: #0e1d15; /* Fond de la scène 3D et des vues techniques LiDAR. */
+  --canopy-1: #c9f27b; /* Rampe de hauteur des arbres, cimes les plus hautes. Sur night ou brand uniquement en dark, en remplissage en light. */
+  --canopy-2: #8be38f; /* Rampe de hauteur, cran 2. Aussi le vert LiDAR des nuages de points. */
+  --canopy-3: #5fbf7a; /* Rampe de hauteur, cran 3. */
+  --canopy-4: #3e9a62; /* Rampe de hauteur, cran 4. */
+  --canopy-5: #2f5d3f; /* Rampe de hauteur, arbres les plus bas et régénération. */
+  --success: #2f7a4a; /* Confiance élevée, traitement terminé. Toujours accompagné d'un libellé. */
+  --warning: #9a4f12; /* Confiance moyenne, donnée à vérifier. Toujours accompagné d'un libellé. */
+  --danger: #b3261e; /* Erreur, confiance faible, parcelle hors couverture LiDAR. */
+  --focus-ring: #2f7a4a; /* Anneau de focus clavier : 2 px, décalé de 2 px. */
+  --shadow-sm: 0 1px 2px rgba(14, 29, 21, 0.08); /* Cartes au repos. */
+  --shadow-md: 0 6px 20px rgba(14, 29, 21, 0.12); /* Panneaux flottants au-dessus de la carte ou de la scène 3D. */
+}
+[data-theme="dark"] {
+  --surface: #0e1d15;
+  --surface-raised: #16291e;
+  --surface-sunken: #0a1610;
+  --line: #2a4234;
+  --line-strong: #6f8a72;
+  --ink: #f5f1e6;
+  --ink-muted: #b8c7b5;
+  --brand: #2f5d3f;
+  --on-brand: #f5f1e6;
+  --accent: #8be38f;
+  --on-accent: #0e1d15;
+  --accent-soft: #1f3b2a;
+  --resin: #e89a55;
+  --resin-ink: #f0b07a;
+  --night: #060e0a;
+  --canopy-1: #c9f27b;
+  --canopy-2: #8be38f;
+  --canopy-3: #5fbf7a;
+  --canopy-4: #3e9a62;
+  --canopy-5: #2f5d3f;
+  --success: #8be38f;
+  --warning: #f0b07a;
+  --danger: #f2867e;
+  --focus-ring: #8be38f;
+}
+:root {
+  --space-1: 4px; /* Écart icône / texte, détails serrés. */
+  --space-2: 8px; /* Entre éléments d'un même groupe. */
+  --space-3: 12px; /* Padding des badges et petits contrôles. */
+  --space-4: 16px; /* Padding des boutons et des champs, gouttière de base. */
+  --space-6: 24px; /* Padding des cartes et des panneaux. */
+  --space-8: 32px; /* Entre sections d'un panneau. */
+  --space-12: 48px; /* Entre grandes sections de page. */
+  --radius-sm: 6px; /* Badges, cases à cocher, petites puces. */
+  --radius-md: 10px; /* Boutons, champs, onglets. */
+  --radius-lg: 16px; /* Cartes, panneaux, tuiles de résultats. */
+  --radius-xl: 24px; /* Grandes surfaces, modales, icône d'app (27 px à 120 px). */
+  --radius-pill: 999px; /* Pastilles, curseurs, boutons ronds de la scène 3D. */
+  --font-display: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --text-display-xl: 800 56px/60px var(--font-display);
+  --text-display: 800 40px/46px var(--font-display);
+  --text-display-sm: 800 28px/34px var(--font-display);
+  --text-title: 700 22px/30px var(--font-sans);
+  --text-subtitle: 600 17px/24px var(--font-sans);
+  --text-body: 500 15px/23px var(--font-sans);
+  --text-small: 500 13px/19px var(--font-sans);
+  --text-label: 700 12px/16px var(--font-sans);
+  --text-kpi: 700 32px/36px var(--font-sans);
+  --text-kpi-unit: 600 15px/20px var(--font-sans);
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.display-sm {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.subtitle {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.kpi {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.kpi-unit {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}

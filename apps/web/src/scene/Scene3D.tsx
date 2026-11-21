@@ -1,4 +1,4 @@
-import { OrbitControls, Sky } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +16,8 @@ import { decodeTerrain, type TerrainGrid } from "./terrainGrid";
 import { Trees } from "./Trees";
 
 const SUN: [number, number, number] = [0.6, 0.45, 0.35];
-const FOG = "#cfdad6";
+/** Fond de la scène : token night d'Ilana. */
+const NIGHT = "#0e1d15";
 
 /** Cadre la parcelle : vue oblique depuis le sud-est, cible au centre. */
 function CameraRig({
@@ -135,10 +136,9 @@ export default function Scene3D({
         role="img"
         aria-label="Vue 3D de la parcelle et des arbres détectés. Les mêmes informations figurent dans le panneau de résultats et l'export CSV."
       >
-        <color attach="background" args={[FOG]} />
-        <fog attach="fog" args={[FOG, size * 3, size * 12]} />
-        <Sky distance={size * 15} sunPosition={SUN} turbidity={4} rayleigh={0.6} />
-        <hemisphereLight args={["#e4ecf2", "#5a4f36", 1.1]} />
+        <color attach="background" args={[NIGHT]} />
+        <fog attach="fog" args={[NIGHT, size * 3, size * 12]} />
+        <hemisphereLight args={["#f5f1e6", "#2a4234", 1.2]} />
         <directionalLight position={[SUN[0] * 100, SUN[1] * 100, SUN[2] * 100]} intensity={1.7} />
         <CameraRig size={size} ground={ground} fitSeq={fitSeq} autoRotate={perf} />
         {grid && <Terrain grid={grid} origin={origin} parcel={parcel} />}

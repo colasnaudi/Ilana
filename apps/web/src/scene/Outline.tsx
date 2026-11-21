@@ -1,6 +1,7 @@
 import { Line } from "@react-three/drei";
 import { useMemo } from "react";
 import { densifyRing, type AreaGeometry, type Position } from "../lib/geo";
+import { RESIN_HEX } from "./colors";
 import { sampleTerrain, type TerrainGrid } from "./terrainGrid";
 
 /** Contour de la parcelle drapé sur le terrain (résine, comme en 2D). */
@@ -37,7 +38,7 @@ export function Outline({
         <Line
           key={i}
           points={pts}
-          color="#f0a92b"
+          color={RESIN_HEX}
           lineWidth={3}
           depthTest={false}
           renderOrder={2}

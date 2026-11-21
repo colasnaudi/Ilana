@@ -20,7 +20,7 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${API_BASE}${path}`, init);
   } catch {
-    throw new ApiError(0, "network", "Le serveur Sylva ne répond pas. Vérifiez votre connexion.");
+    throw new ApiError(0, "network", "Le serveur Ilana ne répond pas. Vérifie ta connexion.");
   }
   if (!res.ok) {
     let code = "http_error";

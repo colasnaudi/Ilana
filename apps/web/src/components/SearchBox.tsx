@@ -108,13 +108,13 @@ export function SearchBox() {
           role="combobox"
           aria-expanded={showList}
           aria-controls={`${listId}-list`}
-          className="w-full rounded-md border border-lichen-3 bg-white px-3 py-2.5 text-base placeholder:text-mousse/80"
+          className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2.5 text-base placeholder:text-ink-muted"
         />
         {showList && (
           <ul
             id={`${listId}-list`}
             role="listbox"
-            className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-lichen-3 bg-white shadow-lg"
+            className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-line bg-surface-raised shadow-md"
           >
             {results.data!.map((r) => (
               <li key={`${r.label}-${r.lon}-${r.lat}`} role="option" aria-selected={false}>
@@ -122,10 +122,10 @@ export function SearchBox() {
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pick(r)}
-                  className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-lichen"
+                  className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-surface-sunken"
                 >
                   <span>{r.label}</span>
-                  <span className="shrink-0 text-xs text-mousse">
+                  <span className="shrink-0 text-xs text-ink-muted">
                     {r.kind === "municipality" ? "commune" : "adresse"}
                   </span>
                 </button>
@@ -152,7 +152,7 @@ export function SearchBox() {
               maxLength={2}
               required
               placeholder="B"
-              className="w-full rounded-md border border-lichen-3 bg-white px-3 py-2 uppercase"
+              className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2 uppercase"
             />
           </label>
           <label className="text-sm">
@@ -164,13 +164,13 @@ export function SearchBox() {
               required
               inputMode="numeric"
               placeholder="141"
-              className="tabular w-full rounded-md border border-lichen-3 bg-white px-3 py-2"
+              className="tabular w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-ombre px-3 py-2 text-lichen hover:bg-ombre-2 disabled:opacity-60"
+            className="rounded-md bg-brand px-3 py-2 font-semibold text-on-brand hover:bg-brand/90 disabled:opacity-60"
           >
             {busy ? "…" : "Trouver"}
           </button>
@@ -178,12 +178,12 @@ export function SearchBox() {
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-ecorce">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       {isRef && !commune && !busy && foundRef !== query && (
-        <p className="text-sm text-mousse">Appuyez sur Entrée pour afficher cette parcelle.</p>
+        <p className="text-sm text-ink-muted">Appuie sur Entrée pour afficher cette parcelle.</p>
       )}
     </div>
   );
