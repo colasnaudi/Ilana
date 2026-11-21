@@ -1,8 +1,8 @@
-# Sylva — estimation de parcelles forestières
+# Ilana, estimation de parcelles forestières
 
-Sylva estime, pour une parcelle forestière, le nombre d'arbres, leur hauteur, le volume de bois sur pied, l'accroissement annuel et une fourchette de valeur, à partir du LiDAR HD de l'IGN, avec une visualisation 3D de la parcelle.
+Ilana (nom de code interne : Sylva) estime, pour une parcelle forestière, le nombre d'arbres, leur hauteur, le volume de bois sur pied, l'accroissement annuel et une fourchette de valeur, à partir du LiDAR HD de l'IGN, avec une visualisation 3D de la parcelle.
 
-> **Estimation indicative.** Sylva produit une estimation automatique à partir de données publiques et de coefficients à calibrer. Elle ne remplace pas une expertise forestière.
+> **Estimation indicative.** Ilana produit une estimation automatique à partir de données publiques et de coefficients à calibrer. Elle ne remplace pas une expertise forestière.
 
 État d'avancement et décisions techniques : [`PLAN.md`](PLAN.md).
 
@@ -86,3 +86,7 @@ docs/          Documentation (sources de données…)
 ## Données
 
 Données ouvertes IGN et Etalab (LiDAR HD, BD Forêt V2, cadastre), Licence Ouverte 2.0. Le détail des sources est dans `docs/data-sources.md` (phase 1).
+
+## Design system
+
+L'interface suit le design system **Ilana**, copié dans `apps/web/src/design-system/` (tokens, logos, règles de ton et d'accessibilité dans son `README.md`). Les tokens sont exposés en utilitaires Tailwind dans `apps/web/src/index.css` (`bg-surface`, `text-ink`, `bg-brand`…). Pour une nouvelle version, remplacer la copie sans la retoucher.

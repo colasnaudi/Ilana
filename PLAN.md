@@ -1,4 +1,4 @@
-# Sylva — Plan de réalisation
+# Ilana (nom de code Sylva) : plan de réalisation
 
 Application web d'estimation indicative de parcelles forestières à partir du LiDAR HD IGN.
 Ce document est la feuille de route vivante : chaque phase est mise à jour au démarrage, cochée à la fin, et les décisions prises y sont consignées.
@@ -216,6 +216,21 @@ Flux : web → `POST /estimations` → api insère un job en base et l'enfile da
 - **Découpage du code** (Rolldown `codeSplitting`) : application 57 ko, React 256 ko, MapLibre 1,06 Mo, Three.js 963 ko chargé seulement avec la vue 3D. Premier essai raté et corrigé : des motifs trop larges classaient React dans le paquet Three.js (avec pnpm, les chemins contiennent les noms des dépendances pairs), ce qui faisait précharger Three.js dès l'accueil ; motifs ancrés sur le nom du paquet. Construction de production vérifiée (`vite preview`, 3D à 60 img/s).
 - **Accessibilité** (`e2e:a11y`, axe-core WCAG 2.1 A/AA) : 0 violation sur accueil, parcelle et résultats après 3 corrections (lien d'attribution distingué par la seule couleur ; carte masquée derrière la 3D encore atteignable au clavier → `inert` ; `aria-label` sans rôle sur la scène 3D). La scène 3D reste un contenu souris/toucher : ses informations sont toutes dans le panneau et l'export CSV, ce que dit son libellé accessible.
 - **Tablette** : en portrait, la barre de vue chevauchait les commandes 3D et le panneau latéral laissait 400 px à la scène. Panneau latéral seulement à partir de 1 024 px ; en dessous, carte/3D en haut et panneau en bas ; barres d'outils placées par requête de conteneur. Vérifié au toucher (fiche d'arbre épinglée, réglages accessibles), sans erreur.
+
+### Design system Ilana (après la phase 8)
+- **Source** : l'export du design system Ilana est copié tel quel dans `apps/web/src/design-system/` (`tokens.css`, `tokens.json`, `README.md`, logos). Ne pas modifier ces fichiers à la main : remplacer la copie lors d'une nouvelle version.
+- **Nom** : l'interface, le titre de page, le résumé imprimé et l'export CSV disent « Ilana ». « Sylva » reste le nom de code interne (paquets Python, base, Redis, en-tête HTTP), ce qui évite un renommage coûteux sans effet visible.
+- **Branchement Tailwind** : `@theme inline` expose les tokens sémantiques en utilitaires (`bg-surface`, `text-ink`, `border-line-strong`, `bg-brand`…) ; les rayons et ombres d'Ilana portent les mêmes noms que ceux de Tailwind (`rounded-md` = 10 px, `shadow-md`). Toutes les anciennes couleurs (ombre, lichen, résine, mousse, écorce, pin) ont disparu du code.
+- **Correspondances** : bouton principal et éléments actifs en `brand` ; champs sur `surface-sunken` avec bordure `line-strong` (3:1) ; barres d'outils flottantes en `surface-raised` + `shadow-md` ; focus 2 px `focus-ring` ; erreurs en `danger` ; confiance en `success` / `warning` / `danger`, toujours avec libellé ; valeur principale au style `kpi` ; titres de panneau en Nunito 800.
+- **Graphiques** : histogramme des hauteurs en `canopy-4` (lien avec la rampe de la 3D) ; volumes par catégorie et parts BD Forêt en `resin` (signal chaud des graphiques).
+- **3D** : fond et brouillard `night`, rampe de hauteur `canopy-5` (bas, sombre) → `canopy-1` (haut, clair), arbre survolé et contour en résine du thème sombre (lisible sur `night`). Ciel supprimé.
+- **Carte** : contour de parcelle en résine claire (`#e89a55`, visible sur l'orthophoto, où le vert `accent` se perdrait dans la forêt), masque extérieur `night`.
+- **Polices** : Nunito 800 et Manrope (variable) servies par fontsource plutôt que Google Fonts : aucune requête vers un tiers, fonctionne hors ligne.
+- **Ton** : tutoiement dans l'interface, y compris les messages d'erreur de l'API ; les exports (CSV, résumé imprimé) n'interpellent pas le lecteur. Plus de tiret cadratin dans les textes.
+- **Logo** : `ilana-logo.svg` dans l'en-tête ; favicon = signe monochrome en vert sapin (règle « sous 48 px »).
+- **Thème sombre** : les tokens existent, l'interface ne l'active pas encore (la carte IGN reste claire). Non fait.
+- **Défaut corrigé au passage** (existait avant) : changer d'essence vers un autre groupe (pin → chêne) faisait disparaître les arbres de la 3D, car le maillage d'instances était recréé sans réécrire matrices ni couleurs. Le composant est remonté quand le groupe change ; vérifié par capture avant/après.
+- Vérifié : 57 tests TS, 91 tests Python, quatre scénarios Chrome sans erreur, axe-core 0 violation sur accueil, parcelle et résultats.
 
 ## Bilan et suite
 
