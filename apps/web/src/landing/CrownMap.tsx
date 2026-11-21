@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { nf } from "../lib/labels";
 import data from "./escource.json";
 
@@ -14,7 +14,7 @@ const SCAN_S = 1.6;
  * Houppiers vus du ciel, chacun percé de sa cime (comme le logo) : les vrais arbres repérés
  * sur la parcelle d'exemple. Apparition unique, du nord au sud, comme un balayage du relevé.
  */
-export function CrownMap() {
+export function CrownMap({ overlay }: { overlay?: ReactNode }) {
   const [hover, setHover] = useState<number | null>(null);
   const { lo, hi, sorted } = useMemo(() => {
     const hs = TREES.map((t) => t[2]).sort((a, b) => a - b);
@@ -39,7 +39,7 @@ export function CrownMap() {
 
   return (
     <figure className="crown-map">
-      <div className="relative overflow-hidden rounded-xl bg-night shadow-md">
+      <div className="relative overflow-hidden rounded-[24px] bg-night p-4 shadow-md sm:p-7">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full"
@@ -89,13 +89,14 @@ export function CrownMap() {
         </svg>
         {t && (
           <p
-            className="pointer-events-none absolute top-3 left-3 rounded-md bg-surface-raised px-3 py-2 text-sm shadow-md"
+            className="pointer-events-none absolute top-3 right-3 rounded-md bg-surface-raised px-3 py-2 text-sm shadow-md"
             aria-hidden
           >
             Arbre de <span className="tabular font-semibold">{nf(t[2], 1)} m</span>, houppier de{" "}
             <span className="tabular">{nf(t[3], 1)} m</span>
           </p>
         )}
+        {overlay}
         <div className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-surface-raised/90 px-3 py-2 text-xs">
           <p className="mb-1 font-semibold">Hauteur des arbres</p>
           <div
