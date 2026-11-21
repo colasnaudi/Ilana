@@ -81,18 +81,57 @@ body {
   }
 }
 
-/* Contrôles MapLibre accordés à Ilana */
-.maplibregl-ctrl-group {
+/* Accueil : les houppiers apparaissent du nord au sud, derrière une ligne de balayage. */
+.crown-map .crown {
+  animation: crown-in 0.45s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes crown-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.crown-map .scan-line {
+  animation: scan 1.7s linear both;
+}
+@keyframes scan {
+  from {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  95% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(var(--scan-h));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crown-map .crown,
+  .crown-map .scan-line {
+    animation: none;
+  }
+  .crown-map .scan-line {
+    display: none;
+  }
+}
+
+/* Contrôles MapLibre accordés à Ilana. Préfixe .maplibregl-map : la feuille de MapLibre,
+   chargée après celle-ci avec la page carte, ne doit pas l'emporter à spécificité égale. */
+.maplibregl-map .maplibregl-ctrl-group {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md) !important;
   border: 1px solid var(--line);
   overflow: hidden;
 }
 /* Liens de l'attribution : soulignés (pas seulement distingués par la couleur). */
-.maplibregl-ctrl-attrib a {
+.maplibregl-map .maplibregl-ctrl-attrib a {
   text-decoration: underline;
 }
-.maplibregl-ctrl-scale {
+.maplibregl-map .maplibregl-ctrl-scale {
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   border-color: var(--ink);
   color: var(--ink);

@@ -13,6 +13,16 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
+/** Recherche transmise par la page d'accueil (/carte?q=…), lue une seule fois. */
+let initialHandled = false;
+let initialQuery: string | null = new URLSearchParams(window.location.search).get("q");
+function takeInitialQuery(): string | null {
+  const q = initialQuery;
+  initialQuery = null;
+  if (q !== null) window.history.replaceState(null, "", window.location.pathname);
+  return q?.trim() || null;
+}
+
 const around = (lon: number, lat: number, d: number): [number, number, number, number] => [
   lon - d,
   lat - d * 0.7,
@@ -27,8 +37,9 @@ const around = (lon: number, lat: number, d: number): [number, number, number, n
  */
 export function SearchBox() {
   const listId = useId();
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
+  const [initial] = useState(takeInitialQuery);
+  const [text, setText] = useState(initial ?? "");
+  const [open, setOpen] = useState(initial !== null);
   const [commune, setCommune] = useState<GeocodeOut | null>(null);
   const [section, setSection] = useState("");
   const [numero, setNumero] = useState("");
@@ -83,6 +94,15 @@ export function SearchBox() {
       pick(results.data[0]);
     }
   }
+
+  // Référence cadastrale venue de l'accueil : la parcelle s'affiche directement.
+  useEffect(() => {
+    const ref = initial ? parseCadastralRef(initial) : null;
+    if (!ref || initialHandled) return;
+    initialHandled = true; // StrictMode exécute les effets deux fois en développement
+    queueMicrotask(() => void findParcel(ref.insee, ref.section, ref.numero));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const showList = open && !isRef && query.length >= 3 && (results.data?.length ?? 0) > 0;
 
