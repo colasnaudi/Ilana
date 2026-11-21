@@ -75,5 +75,11 @@ await page.getByRole("button", { name: "Dans Mes parcelles" }).click();
 await page.getByRole("heading", { name: "Mes parcelles" }).waitFor();
 total += await audit("Mes parcelles");
 
+const search = page.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
+await search.fill("");
+await search.click();
+await page.getByRole("region", { name: "Recherches récentes" }).waitFor();
+total += await audit("Recherches récentes");
+
 await browser.close();
 process.exit(total ? 1 : 0);
