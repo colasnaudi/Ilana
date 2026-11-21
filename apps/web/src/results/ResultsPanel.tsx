@@ -1,22 +1,33 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ApiError,
   createEstimation,
   fetchSpeciesConfig,
   type EstimationRequest,
 } from "../api/client";
-import type { EstimationResult, PriceRange, SpeciesConfig } from "../estimation";
+import { DownloadIcon, PrintIcon } from "../components/icons";
 import { SaveToPortfolio } from "../components/Portfolio";
+import type { EstimationResult, PriceRange, SpeciesConfig } from "../estimation";
 import { useLiveEstimate } from "../hooks/useLiveEstimate";
+import { formatArea } from "../lib/geo";
 import { nf } from "../lib/labels";
+import { parcelLabel } from "../portfolio";
 import { treeBuffer, useSession } from "../session";
+import { useStore } from "../store";
 import { CategoryBars, HeightHistogram } from "./Bars";
 import { downloadText, treesCsv } from "./exportCsv";
 import { CONFIDENCE_LABEL, categoryBars, euros, keyIndicators, rangeText } from "./format";
 
 /** Couvert (arbres de plus de 5 m) en dessous duquel la zone est signalée comme peu boisée. */
 const SPARSE_COVER = 0.2;
+
+type Tab = "synthese" | "peuplement" | "valeur";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "synthese", label: "Synthèse" },
+  { id: "peuplement", label: "Peuplement" },
+  { id: "valeur", label: "Valeur et prix" },
+];
 
 /** Aucun arbre adulte repéré : explication plutôt qu'une valeur de 0 €. */
 function NoTrees({ regen }: { regen: number }) {
@@ -49,27 +60,35 @@ const CONF_COLOR: Record<string, string> = {
   faible: "text-danger",
 };
 
-function Confidence({ r }: { r: EstimationResult }) {
+function Confidence({ r, onAddAge }: { r: EstimationResult; onAddAge: () => void }) {
   const c = r.confidence;
   return (
-    <section aria-labelledby="conf-title" className="space-y-1.5">
-      <h3 id="conf-title" className="flex items-center gap-2 text-sm font-semibold">
+    <section
+      aria-labelledby="conf-title"
+      className="rounded-lg border border-line bg-surface-raised px-4 py-3.5"
+    >
+      <h3 id="conf-title" className="flex items-center gap-2 font-bold">
         <span aria-hidden className={`tracking-tight ${CONF_COLOR[c.level]}`}>
           {CONF_ICON[c.level]}
         </span>
         {CONFIDENCE_LABEL[c.level]}
       </h3>
       {c.reasons.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink">
+        <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-ink">
           {c.reasons.map((x) => (
             <li key={x.code}>{x.message}</li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-ink-muted">
-        Les coefficients (diamètre, volume, croissance, prix) sont des valeurs de départ encore à
-        calibrer sur le terrain.
-      </p>
+      {!r.increment_from_age && (
+        <button
+          type="button"
+          onClick={onAddAge}
+          className="mt-2 text-sm font-bold text-accent underline underline-offset-2"
+        >
+          Ajouter l'âge du peuplement
+        </button>
+      )}
     </section>
   );
 }
@@ -91,7 +110,9 @@ function PriceTable({ cfg, speciesCode }: { cfg: SpeciesConfig; speciesCode: str
   };
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer">Barèmes par catégorie ({cfg.price_unit})</summary>
+      <summary className="cursor-pointer font-bold text-accent">
+        Modifier les barèmes ({cfg.price_unit})
+      </summary>
       <table className="tabular mt-2 w-full">
         <thead>
           <tr className="text-left text-xs text-ink-muted">
@@ -131,11 +152,19 @@ function PriceTable({ cfg, speciesCode }: { cfg: SpeciesConfig; speciesCode: str
   );
 }
 
-function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: string }) {
+/** Onglet Peuplement : essence (et nouveau repérage si le groupe change), âge. */
+function StandParams({
+  cfg,
+  detectionGroup,
+  ageRef,
+}: {
+  cfg: SpeciesConfig;
+  detectionGroup: string;
+  ageRef: React.RefObject<HTMLInputElement | null>;
+}) {
   const params = useSession((s) => s.params)!;
   const est = useSession((s) => s.estimation)!;
   const setParams = useSession((s) => s.setParams);
-  const resetParams = useSession((s) => s.resetParams);
   const start = useSession((s) => s.start);
   const group = cfg.species[params.species]?.group;
   const rerun = useMutation({
@@ -151,30 +180,18 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
       }),
     onSuccess: start,
   });
-  const factor = params.price_factor ?? 1;
-  const rate = params.harvest_rate ?? 0;
 
   return (
-    <section aria-labelledby="params-title" className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <h3 id="params-title" className="text-sm font-semibold">
-          Ajuster l'estimation
-        </h3>
-        <button
-          type="button"
-          onClick={resetParams}
-          className="text-xs text-ink-muted underline-offset-2 hover:underline"
-        >
-          Réinitialiser
-        </button>
-      </div>
-
+    <section aria-labelledby="stand-title" className="space-y-4">
+      <h3 id="stand-title" className="font-bold">
+        Ce que tu sais du peuplement
+      </h3>
       <label className="block text-sm">
-        <span className="mb-1 block">Essence principale</span>
+        <span className="mb-1.5 block font-bold">Essence principale</span>
         <select
           value={params.species}
           onChange={(e) => setParams({ species: e.target.value, price_overrides: null })}
-          className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
+          className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2.5"
         >
           {Object.entries(cfg.species).map(([code, sp]) => (
             <option key={code} value={code}>
@@ -195,7 +212,7 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
             type="button"
             onClick={() => rerun.mutate()}
             disabled={rerun.isPending}
-            className="rounded-md bg-brand px-3 py-1.5 text-on-brand hover:bg-brand/90 disabled:opacity-60"
+            className="rounded-md bg-brand px-3 py-1.5 font-semibold text-on-brand hover:bg-brand/90 disabled:opacity-60"
           >
             {rerun.isPending ? "Envoi…" : "Relancer le repérage"}
           </button>
@@ -208,11 +225,14 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
           )}
         </div>
       )}
-
-      <label className="block text-sm">
-        <span className="mb-1 block">Âge du peuplement</span>
-        <span className="flex items-center gap-2">
+      <div className="text-sm">
+        <label htmlFor="stand-age" className="mb-1.5 block font-bold">
+          Âge du peuplement
+        </label>
+        <span className="flex items-center gap-2.5">
           <input
+            id="stand-age"
+            ref={ageRef}
             type="number"
             min={1}
             max={300}
@@ -220,14 +240,38 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
             onChange={(e) =>
               setParams({ age_years: e.target.value ? Number(e.target.value) : null })
             }
-            className="tabular w-24 rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
+            aria-describedby="stand-age-hint"
+            className="tabular w-28 rounded-md border border-line-strong bg-surface-sunken px-3 py-2.5"
           />
           <span className="text-ink-muted">ans, facultatif</span>
         </span>
-      </label>
+        <p id="stand-age-hint" className="mt-1.5 text-[13px] text-ink-muted">
+          Il affine la croissance annuelle (accroissement).
+        </p>
+      </div>
+    </section>
+  );
+}
 
+/** Onglet Valeur : prix, catégories, barèmes, part récoltée. */
+function ValueParams({
+  cfg,
+  r,
+  bars,
+}: {
+  cfg: SpeciesConfig;
+  r: EstimationResult;
+  bars: ReturnType<typeof categoryBars>;
+}) {
+  const params = useSession((s) => s.params)!;
+  const setParams = useSession((s) => s.setParams);
+  const resetParams = useSession((s) => s.resetParams);
+  const factor = params.price_factor ?? 1;
+  const rate = params.harvest_rate ?? 0;
+  return (
+    <div className="space-y-6">
       <label className="block text-sm">
-        <span className="mb-1 flex justify-between">
+        <span className="flex justify-between font-bold">
           <span>Prix du bois</span>
           <span className="tabular">{nf(factor * 100)} % des barèmes</span>
         </span>
@@ -238,13 +282,20 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
           step={0.05}
           value={factor}
           onChange={(e) => setParams({ price_factor: Number(e.target.value) })}
-          className="w-full accent-[var(--accent)]"
+          className="mt-1 h-7 w-full accent-[var(--accent)]"
         />
+        <span className="flex justify-between text-xs text-ink-muted" aria-hidden>
+          <span>Marché bas</span>
+          <span>Barèmes</span>
+          <span>Marché haut</span>
+        </span>
       </label>
+
+      {r.tree_count > 0 && <CategoryBars items={bars} />}
       <PriceTable cfg={cfg} speciesCode={params.species} />
 
       <label className="block text-sm">
-        <span className="mb-1 flex justify-between">
+        <span className="flex justify-between font-bold">
           <span>Part du volume récoltée</span>
           <span className="tabular">{nf(rate * 100)} %</span>
         </span>
@@ -255,10 +306,69 @@ function Params({ cfg, detectionGroup }: { cfg: SpeciesConfig; detectionGroup: s
           step={0.05}
           value={rate}
           onChange={(e) => setParams({ harvest_rate: Number(e.target.value) })}
-          className="w-full accent-[var(--accent)]"
+          className="mt-1 h-7 w-full accent-[var(--accent)]"
         />
+        <span
+          className="tabular mt-1 block rounded-md bg-surface-sunken px-3 py-2.5"
+          aria-live="polite"
+        >
+          {r.harvest.rate > 0
+            ? `Récolte de ${nf(r.harvest.rate * 100)} % : ${nf(r.harvest.volume_m3)} m³, ${rangeText(r.harvest.value)}.`
+            : "Fais glisser pour voir ce que rapporterait une éclaircie ou une coupe partielle."}
+        </span>
       </label>
-    </section>
+
+      <button
+        type="button"
+        onClick={resetParams}
+        className="text-sm font-semibold text-ink-muted underline underline-offset-2"
+      >
+        Réinitialiser les réglages
+      </button>
+    </div>
+  );
+}
+
+function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-lg border border-line bg-surface-raised px-3.5 py-3">
+      <dt className="text-xs font-bold text-ink-muted">{label}</dt>
+      <dd className="tabular mt-1 text-xl font-bold">{value}</dd>
+      {sub && <dd className="text-xs text-ink-muted">{sub}</dd>}
+    </div>
+  );
+}
+
+/** En-tête des résultats : parcelle, valeur toujours visible, confiance, onglets. */
+function Header({ r, children }: { r: EstimationResult; children?: ReactNode }) {
+  const est = useSession((s) => s.estimation)!;
+  const selection = useStore((s) => s.selection);
+  const select = useStore((s) => s.select);
+  const { label, place } = selection ? parcelLabel(selection) : { label: "Zone", place: null };
+  return (
+    <div className="shrink-0 border-b border-line bg-surface-raised px-6 pt-4 lg:pt-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="parcel-title" className="font-display text-2xl leading-[30px] font-extrabold">
+            {label}
+          </h2>
+          <p className="text-sm text-ink-muted">
+            {[place, formatArea(est.area_ha), r.species_label.toLowerCase()]
+              .filter(Boolean)
+              .join(", ")}
+            <button
+              type="button"
+              onClick={() => select(null)}
+              className="ml-2 font-semibold text-ink underline underline-offset-2"
+            >
+              Changer
+            </button>
+          </p>
+        </div>
+        <SaveToPortfolio r={r} />
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -274,92 +384,154 @@ export function ResultsPanel() {
   const detectionGroup = cfg?.species[est.params.species]?.group ?? "resineux";
   const bars = useMemo(() => (r ? categoryBars(r, cfg) : []), [r, cfg]);
   const summary = useSession((s) => s.stream?.result?.summary ?? null);
-  if (!r || !cfg) return <p className="text-sm text-ink-muted">Calcul des indicateurs…</p>;
+  const [tab, setTab] = useState<Tab>("synthese");
+  const ageRef = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  if (!r || !cfg)
+    return <p className="flex-1 px-6 py-5 text-sm text-ink-muted">Calcul des indicateurs…</p>;
+
   if (r.tree_count === 0)
     return (
-      <div className="space-y-4">
-        <NoTrees regen={summary?.regen_count ?? 0} />
-        <SaveToPortfolio r={r} />
-      </div>
+      <>
+        <Header r={r} />
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <NoTrees regen={summary?.regen_count ?? 0} />
+        </div>
+      </>
     );
-  const harvest = r.harvest;
+
   const sparse = summary ? summary.canopy_cover < SPARSE_COVER : false;
+  const c = r.confidence;
+  const goAge = () => {
+    setTab("peuplement");
+    setTimeout(() => ageRef.current?.focus(), 0);
+  };
+  const onTabKey = (e: React.KeyboardEvent, i: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const j = (i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
+    setTab(TABS[j]!.id);
+    tabRefs.current[j]?.focus();
+  };
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="value-title">
-        <h3 id="value-title" className="text-sm text-ink-muted">
-          Valeur indicative du bois sur pied
-        </h3>
-        <p className="kpi mt-1">{rangeText(r.value)}</p>
-        <p className="tabular text-sm text-ink">
-          Valeur centrale {euros(r.value.central)}, soit {euros(r.value_per_ha.central)} par hectare
-        </p>
-        {harvest.rate > 0 && (
-          <p className="tabular mt-2 text-sm">
-            Récolte de {nf(harvest.rate * 100)} % : {nf(harvest.volume_m3)} m³,{" "}
-            {rangeText(harvest.value)}
+    <>
+      <Header r={r}>
+        <section aria-labelledby="value-title" className="mt-4">
+          <h3 id="value-title" className="text-[13px] font-semibold text-ink-muted">
+            Valeur indicative du bois sur pied
+          </h3>
+          <p className="kpi">{rangeText(r.value)}</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm">
+            <span className="tabular">
+              Centrale {euros(r.value.central)}, soit {euros(r.value_per_ha.central)}/ha
+            </span>
+            <button
+              type="button"
+              onClick={() => setTab("synthese")}
+              className={`inline-flex items-center gap-1.5 rounded-pill bg-surface-sunken px-2.5 py-0.5 font-bold ${CONF_COLOR[c.level]}`}
+            >
+              <span aria-hidden className="tracking-tight">
+                {CONF_ICON[c.level]}
+              </span>
+              {CONFIDENCE_LABEL[c.level]}
+            </button>
           </p>
-        )}
-      </section>
-
-      <SaveToPortfolio r={r} />
-
-      {sparse && summary && (
-        <p role="note" className="rounded-md border border-danger/40 px-3 py-2 text-sm">
-          Zone peu boisée : les arbres de plus de 5 m ne couvrent que{" "}
-          {nf(summary.canopy_cover * 100)} % de la surface. Les montants à l'hectare sont faibles
-          pour cette raison.
-        </p>
-      )}
-
-      <Confidence r={r} />
-
-      <section aria-labelledby="ind-title">
-        <h3 id="ind-title" className="sr-only">
-          Indicateurs
-        </h3>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          {keyIndicators(r).map(([k, v, sub]) => (
-            <div key={k}>
-              <dt className="text-xs text-ink-muted">{k}</dt>
-              <dd className="tabular text-base font-semibold">{v}</dd>
-              {sub && <dd className="text-xs text-ink-muted">{sub}</dd>}
-            </div>
+          {r.harvest.rate > 0 && (
+            <p className="tabular mt-1 text-sm">
+              Récolte de {nf(r.harvest.rate * 100)} % : {nf(r.harvest.volume_m3)} m³,{" "}
+              {rangeText(r.harvest.value)}
+            </p>
+          )}
+        </section>
+        <div role="tablist" aria-label="Détail des résultats" className="mt-4 -mb-px flex gap-1">
+          {TABS.map((t, i) => (
+            <button
+              key={t.id}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls="results-tabpanel"
+              tabIndex={tab === t.id ? 0 : -1}
+              onClick={() => setTab(t.id)}
+              onKeyDown={(e) => onTabKey(e, i)}
+              className={`border-b-[3px] px-3 py-2.5 text-sm ${
+                tab === t.id
+                  ? "border-brand font-bold text-ink"
+                  : "border-transparent font-semibold text-ink-muted hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </button>
           ))}
-        </dl>
-      </section>
+        </div>
+      </Header>
 
-      {r.height_histogram.counts.length > 0 && (
-        <HeightHistogram counts={r.height_histogram.counts} binM={r.height_histogram.bin_m} />
-      )}
-      {r.tree_count > 0 && <CategoryBars items={bars} />}
+      <div
+        id="results-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`tab-${tab}`}
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto px-6 py-5"
+      >
+        {tab === "synthese" && (
+          <div className="space-y-5">
+            {sparse && summary && (
+              <p role="note" className="rounded-md border border-danger/40 px-3 py-2 text-sm">
+                Zone peu boisée : les arbres de plus de 5 m ne couvrent que{" "}
+                {nf(summary.canopy_cover * 100)} % de la surface. Les montants à l'hectare sont
+                faibles pour cette raison.
+              </p>
+            )}
+            <dl className="grid grid-cols-2 gap-2.5">
+              {keyIndicators(r).map(([k, v, sub]) => (
+                <Kpi key={k} label={k} value={v} sub={sub} />
+              ))}
+            </dl>
+            <Confidence r={r} onAddAge={goAge} />
+            <p className="text-xs text-ink-muted">
+              Les coefficients (diamètre, volume, croissance, prix) sont des valeurs de départ
+              encore à calibrer sur le terrain.
+            </p>
+          </div>
+        )}
+        {tab === "peuplement" && (
+          <div className="space-y-6">
+            {r.height_histogram.counts.length > 0 && (
+              <HeightHistogram counts={r.height_histogram.counts} binM={r.height_histogram.bin_m} />
+            )}
+            <StandParams cfg={cfg} detectionGroup={detectionGroup} ageRef={ageRef} />
+          </div>
+        )}
+        {tab === "valeur" && <ValueParams cfg={cfg} r={r} bars={bars} />}
+      </div>
 
-      <Params cfg={cfg} detectionGroup={detectionGroup} />
-
-      <section aria-labelledby="export-title" className="space-y-2">
-        <h3 id="export-title" className="text-sm font-semibold">
-          Exporter
-        </h3>
-        <div className="flex flex-wrap gap-2">
+      <div className="shrink-0 border-t border-line bg-surface-raised px-6 py-3">
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() =>
               downloadText(`ilana-arbres-${est.parcel_idu ?? "zone"}.csv`, treesCsv(treeBuffer, r))
             }
-            className="rounded-md border border-line-strong bg-surface-raised px-3 py-2 text-sm font-semibold hover:bg-surface-sunken"
+            className="flex flex-1 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 py-2.5 text-sm font-bold hover:bg-surface-sunken"
           >
+            <DownloadIcon size={18} />
             Arbres (CSV)
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-md border border-line-strong bg-surface-raised px-3 py-2 text-sm font-semibold hover:bg-surface-sunken"
+            className="flex flex-1 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 py-2.5 text-sm font-bold hover:bg-surface-sunken"
           >
+            <PrintIcon size={18} />
             Imprimer le résumé
           </button>
         </div>
-      </section>
-    </div>
+      </div>
+    </>
   );
 }

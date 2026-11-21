@@ -95,6 +95,20 @@ export function parseCadastralRef(text: string): CadastralRef | null {
   return null;
 }
 
+/** Commune écrite en toutes lettres, suivie de la section et du numéro : « Escource B 141 ». */
+export type CommuneRef = { commune: string; section: string; numero: string };
+
+export function parseCommuneRef(text: string): CommuneRef | null {
+  const m =
+    /^(.*?[^\d\s].*?)[\s,]+(?:section\s+)?([0-9]?[A-Za-z]{1,2})[\s\-/:,]*(?:n°\s*)?(\d{1,4})$/i.exec(
+      text.trim(),
+    );
+  if (!m || parseCadastralRef(text)) return null;
+  const commune = m[1]!.trim();
+  if (commune.length < 2) return null;
+  return { commune, section: m[2]!.toUpperCase(), numero: m[3]! };
+}
+
 /** Formatage français : 2,43 ha ; 1 250 m². */
 export function formatArea(ha: number): string {
   if (ha < 1) {

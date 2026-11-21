@@ -259,7 +259,12 @@ export function MapView() {
       } else if (ev.key === "Enter") finish();
     };
     window.addEventListener("keydown", onKey);
+    // Le conteneur change de taille sans que la fenêtre change (écran Mes parcelles, feuille
+    // du téléphone) : MapLibre ne le voit pas seul.
+    const resize = new ResizeObserver(() => map.resize());
+    if (container.current) resize.observe(container.current);
     return () => {
+      resize.disconnect();
       window.removeEventListener("keydown", onKey);
       map.remove();
       mapRef.current = null;
@@ -339,11 +344,19 @@ export function MapView() {
     whenReady(map, apply);
   }, [draft, drawing]);
 
+  /** Marges de cadrage : sur téléphone, la feuille du panneau couvre le bas de la carte. */
+  const padding = () => {
+    const h = container.current?.clientHeight ?? 0;
+    return window.innerWidth < 1024
+      ? { top: 80, left: 40, right: 40, bottom: Math.round(h * 0.6) }
+      : 80;
+  };
+
   // Recentrage demandé (recherche)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focus) return;
-    map.fitBounds(focus.bbox, { padding: 80, maxZoom: 17, duration: 900 });
+    map.fitBounds(focus.bbox, { padding: padding(), maxZoom: 17, duration: 900 });
   }, [focus]);
 
   // Recentrage sur une nouvelle sélection hors écran
@@ -353,7 +366,7 @@ export function MapView() {
     const [x0, y0, x1, y1] = bbox(selection.geometry);
     const b = map.getBounds();
     if (!b.contains([x0, y0]) || !b.contains([x1, y1])) {
-      map.fitBounds([x0, y0, x1, y1], { padding: 80, maxZoom: 17, duration: 700 });
+      map.fitBounds([x0, y0, x1, y1], { padding: padding(), maxZoom: 17, duration: 700 });
     }
   }, [selection]);
 

@@ -5,6 +5,7 @@ import {
   closeRing,
   formatArea,
   parseCadastralRef,
+  parseCommuneRef,
   selfIntersects,
   type Position,
 } from "./geo";
@@ -115,5 +116,23 @@ describe("pointInArea / densifyRing", () => {
     const d = densifyRing(sq, 2.5);
     expect(d.length).toBe(17);
     expect(d.at(-1)).toEqual([0, 0]);
+  });
+});
+
+describe("parseCommuneRef", () => {
+  it.each([
+    ["Escource B 141", { commune: "Escource", section: "B", numero: "141" }],
+    ["escource b141", { commune: "escource", section: "B", numero: "141" }],
+    [
+      "Saint-Paul-lès-Dax, section AB n° 12",
+      { commune: "Saint-Paul-lès-Dax", section: "AB", numero: "12" },
+    ],
+  ])("%s", (text, ref) => {
+    expect(parseCommuneRef(text)).toEqual(ref);
+  });
+  it("laisse les références à code commune et les adresses", () => {
+    expect(parseCommuneRef("40094 B 141")).toBeNull();
+    expect(parseCommuneRef("12 rue des Pins")).toBeNull();
+    expect(parseCommuneRef("Escource")).toBeNull();
   });
 });

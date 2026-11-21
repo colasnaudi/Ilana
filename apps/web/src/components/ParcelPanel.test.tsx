@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { treeBuffer, useSession } from "../session";
 import { useStore } from "../store";
@@ -66,9 +66,13 @@ describe("ParcelPanel", () => {
     expect(body.geometry.type).toBe("MultiPolygon");
 
     act(() => FakeSocket.last!.emit({ type: "progress", stage: "detection", pct: 40 }));
-    expect(screen.getByText("Repérage des arbres")).toBeInTheDocument();
+    const steps = screen.getByRole("list", { name: "Avancement du calcul" });
+    expect(within(steps).getByText("Repérage des arbres").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     act(() => FakeSocket.last!.emit({ type: "trees", batch: treesBatch(3) }));
-    expect(screen.getByText("3 arbres")).toBeInTheDocument();
+    expect(screen.getByText("Arbres repérés jusqu'ici").nextElementSibling).toHaveTextContent("3");
     // Les arbres vont dans le tampon de la scène 3D, qui devient la vue active.
     expect(treeBuffer.count).toBe(3);
     expect(useSession.getState().view).toBe("3d");
@@ -124,13 +128,13 @@ describe("SearchBox", () => {
     renderWithQuery(<SearchBox />);
     const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
     fireEvent.change(input, { target: { value: "40094 B 141" } });
-    fireEvent.submit(input.closest("form")!);
+    fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(useStore.getState().selection?.kind).toBe("parcel"));
     expect(calls[0]!.url).toBe("/api/parcels/search?insee=40094&section=B&numero=141");
     expect(useStore.getState().focus).not.toBeNull();
   });
 
-  it("propose les communes puis cherche par section et numéro", async () => {
+  it("propose la parcelle d'une commune écrite en toutes lettres", async () => {
     const calls = mockApi({
       "/api/geocode": [
         { label: "Escource", lon: -1.03, lat: 44.16, kind: "municipality", citycode: "40094" },
@@ -139,11 +143,10 @@ describe("SearchBox", () => {
     });
     renderWithQuery(<SearchBox />);
     const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
-    fireEvent.change(input, { target: { value: "Escou" } });
-    fireEvent.click(await screen.findByRole("button", { name: /Escource/ }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Section" }), { target: { value: "b" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Numéro" }), { target: { value: "141" } });
-    fireEvent.click(screen.getByRole("button", { name: "Trouver" }));
+    fireEvent.change(input, { target: { value: "Escource b 141" } });
+    const option = (await screen.findByText(/Escource \(40094\)/)).closest('[role="option"]')!;
+    expect(option).toHaveTextContent("Section B, n° 141");
+    fireEvent.click(option);
     await waitFor(() => expect(useStore.getState().selection).not.toBeNull());
     expect(calls.at(-1)!.url).toBe("/api/parcels/search?insee=40094&section=B&numero=141");
   });
@@ -164,7 +167,7 @@ describe("SearchBox", () => {
     renderWithQuery(<SearchBox />);
     const input = screen.getByRole("combobox", { name: "Où se trouve la parcelle ?" });
     fireEvent.change(input, { target: { value: "40094 B 9999" } });
-    fireEvent.submit(input.closest("form")!);
+    fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Aucune parcelle ne correspond");
   });
 });

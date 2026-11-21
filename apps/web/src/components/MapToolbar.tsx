@@ -1,44 +1,73 @@
+import { useSession } from "../session";
 import { useStore, type Basemap } from "../store";
+import { PencilIcon } from "./icons";
 
-const BASEMAPS: { id: Basemap; label: string }[] = [
-  { id: "ortho", label: "Photo aérienne" },
-  { id: "plan", label: "Plan" },
+type Choice = { id: Basemap | "3d"; label: string; name: string };
+const CHOICES: Choice[] = [
+  { id: "ortho", label: "Photo", name: "Photo aérienne" },
+  { id: "plan", label: "Plan", name: "Plan" },
+  { id: "3d", label: "3D", name: "Vue 3D" },
 ];
 
-export function MapToolbar() {
+/**
+ * Barre unique, au même endroit sur la carte et sur la 3D : fond de carte (photo ou plan),
+ * vue 3D (une fois l'estimation lancée) et dessin d'une zone.
+ */
+export function ViewToolbar() {
   const basemap = useStore((s) => s.basemap);
   const setBasemap = useStore((s) => s.setBasemap);
   const drawing = useStore((s) => s.drawing);
   const startDrawing = useStore((s) => s.startDrawing);
+  const view = useSession((s) => s.view);
+  const setView = useSession((s) => s.setView);
+  const has3d = useSession((s) => s.estimation !== null && s.stream?.status !== "error");
+  const current = view === "3d" ? "3d" : basemap;
+
+  const choose = (c: Choice) => {
+    if (c.id === "3d") setView("3d");
+    else {
+      setBasemap(c.id);
+      setView("map");
+    }
+  };
 
   return (
     <div className="pointer-events-auto flex flex-wrap items-center gap-2">
       <div
         role="radiogroup"
-        aria-label="Fond de carte"
-        className="flex rounded-md border border-line bg-surface-raised p-0.5 shadow-md text-sm"
+        aria-label="Vue"
+        className="flex rounded-md border border-line bg-surface-raised p-[3px] text-sm shadow-md"
       >
-        {BASEMAPS.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            role="radio"
-            aria-checked={basemap === b.id}
-            onClick={() => setBasemap(b.id)}
-            className={`rounded-sm px-3 py-1.5 ${
-              basemap === b.id ? "bg-brand text-on-brand" : "text-ink hover:bg-surface-sunken"
-            }`}
-          >
-            {b.label}
-          </button>
-        ))}
+        {CHOICES.map((c) => {
+          const disabled = c.id === "3d" && !has3d;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={current === c.id}
+              aria-label={c.name}
+              disabled={disabled}
+              title={disabled ? "Disponible après l'estimation" : undefined}
+              onClick={() => choose(c)}
+              className={`rounded-[8px] px-3.5 py-1.5 ${
+                current === c.id
+                  ? "bg-brand font-bold text-on-brand"
+                  : "font-semibold text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:text-line-strong disabled:hover:bg-transparent"
+              }`}
+            >
+              {c.label}
+            </button>
+          );
+        })}
       </div>
-      {!drawing && (
+      {view === "map" && !drawing && (
         <button
           type="button"
           onClick={startDrawing}
-          className="rounded-md border border-line bg-surface-raised px-3 py-2 text-sm font-semibold text-ink shadow-md hover:bg-surface-sunken"
+          className="flex items-center gap-2 rounded-md border border-line bg-surface-raised px-3.5 py-2 text-sm font-bold text-ink shadow-md hover:bg-surface-sunken"
         >
+          <PencilIcon size={18} />
           Dessiner une zone
         </button>
       )}

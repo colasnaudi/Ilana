@@ -1,14 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Disclaimer } from "./components/Disclaimer";
 import { EstimationSession } from "./components/EstimationSession";
-import { PortfolioButton, PortfolioPanel } from "./components/Portfolio";
-import { DrawingHelp, MapToolbar } from "./components/MapToolbar";
+import { DrawingHelp, ViewToolbar } from "./components/MapToolbar";
 import { Notice } from "./components/Notice";
 import { ParcelPanel } from "./components/ParcelPanel";
+import { PortfolioButton, PortfolioPage } from "./components/Portfolio";
 import { SearchBox } from "./components/SearchBox";
 import { ServiceStatusList } from "./components/ServiceStatusList";
-import { ViewSwitch } from "./components/ViewSwitch";
 import logoUrl from "./design-system/assets/Logos/ilana-logo.svg";
+import { areaHa, formatArea } from "./lib/geo";
+import { parcelLabel } from "./portfolio";
 import { MapView } from "./map/MapView";
 import { PrintSummary } from "./results/PrintSummary";
 import type { TerrainGrid } from "./scene/terrainGrid";
@@ -36,79 +37,109 @@ function useDemo(): { terrain: TerrainGrid | null; perf: boolean } {
   return { terrain, perf: DEMO?.perf ?? false };
 }
 
+/** Pastille au bas de la carte : la zone choisie et sa surface. */
+function SelectionChip() {
+  const selection = useStore((s) => s.selection);
+  if (!selection) return null;
+  const { label } = parcelLabel(selection);
+  return (
+    <p className="pointer-events-none flex items-center gap-2 rounded-pill bg-surface-raised px-4 py-2 text-sm font-semibold whitespace-nowrap shadow-md">
+      <span aria-hidden className="h-1 w-3.5 rounded-sm bg-resin" />
+      {label}, {formatArea(areaHa(selection.geometry))}
+    </p>
+  );
+}
+
 export default function App() {
   const hasEstimation = useSession((s) => s.estimation !== null);
   const view = useSession((s) => s.view);
+  const panel = useStore((s) => s.panel);
   const demo = useDemo();
   const show3d = hasEstimation && view === "3d";
-  const panel = useStore((s) => s.panel);
+  const portfolio = panel === "portfolio";
+  // Téléphone : le panneau est une feuille au-dessus de la carte, agrandie à la demande.
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
     <>
-      <div className="app-shell flex h-full flex-col-reverse lg:flex-row">
-        <aside
-          aria-label="Parcelle"
-          className={`relative z-10 flex max-h-[55vh] min-h-0 flex-col border-t border-line bg-surface lg:max-h-none lg:shrink-0 lg:border-t-0 lg:border-r ${hasEstimation ? "lg:w-[420px]" : "lg:w-[380px]"}`}
-        >
-          <header className="flex items-center gap-2.5 px-5 pt-3 pb-2">
-            <a href="/" className="rounded-sm" title="Accueil">
-              <img src={logoUrl} alt="Ilana, accueil" className="h-9 w-auto" />
-            </a>
-            <span className="ml-auto">
-              <PortfolioButton />
-            </span>
-          </header>
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-5">
-            {/* Le panneau parcelle reste monté (recherche en cours conservée). */}
-            <div hidden={panel === "portfolio"} className="space-y-6">
-              <SearchBox />
-              <ParcelPanel />
-            </div>
-            {panel === "portfolio" && <PortfolioPanel />}
+      <div className="app-shell flex h-full flex-col">
+        <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface-raised px-4 py-3 sm:h-16 sm:flex-nowrap sm:py-0 lg:px-5">
+          <a href="/" className="shrink-0 rounded-sm">
+            <img src={logoUrl} alt="Ilana, accueil" className="h-8 w-auto sm:h-[34px]" />
+          </a>
+          <div className="order-last w-full sm:order-none sm:max-w-[620px] sm:flex-1">
+            <SearchBox />
           </div>
-          <footer className="space-y-2 border-t border-line px-5 py-3">
-            <Disclaimer />
-            <ServiceStatusList />
-          </footer>
-        </aside>
+          <div className="ml-auto shrink-0">
+            <PortfolioButton />
+          </div>
+        </header>
 
-        {/* @container : les barres d'outils se placent selon la largeur de la zone carte/3D. */}
-        <main className="@container relative min-h-0 flex-1">
-          <h1 className="sr-only">Ilana, estimation de parcelles forestières</h1>
-          {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
-          {/* inert : ni focus clavier ni exposition aux lecteurs d'écran quand la 3D est affichée. */}
-          <div className={show3d ? "invisible" : undefined} inert={show3d}>
-            <MapView />
-            <div
-              className={`pointer-events-none absolute inset-x-3 flex flex-col items-end gap-2 ${hasEstimation ? "top-16 @2xl:top-3" : "top-3"}`}
+        <div className="relative flex min-h-0 flex-1">
+          {portfolio ? (
+            <div className="absolute inset-0 z-20 overflow-y-auto bg-surface lg:static lg:z-auto lg:min-w-0 lg:flex-[1.6]">
+              <PortfolioPage />
+            </div>
+          ) : (
+            <aside
+              aria-label="Parcelle"
+              className={`absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-xl bg-surface shadow-[0_-6px_20px_rgba(14,29,21,0.2)] lg:static lg:z-auto lg:max-h-none lg:w-[440px] lg:shrink-0 lg:rounded-none lg:border-r lg:border-line lg:shadow-none ${
+                sheetOpen ? "max-h-[88%]" : "max-h-[58%]"
+              }`}
             >
-              <MapToolbar />
-            </div>
-            <div className="pointer-events-none absolute inset-x-3 bottom-10 flex flex-col items-center gap-2">
-              <DrawingHelp />
-              <Notice />
-            </div>
-          </div>
-          {hasEstimation && (
-            <div className={show3d ? "absolute inset-0 z-[5] bg-surface" : "hidden"}>
-              <Suspense
-                fallback={
-                  <p className="absolute inset-0 grid place-items-center text-ink-muted">
-                    Chargement de la vue 3D…
-                  </p>
-                }
+              <button
+                type="button"
+                onClick={() => setSheetOpen((o) => !o)}
+                aria-label={sheetOpen ? "Réduire le panneau" : "Agrandir le panneau"}
+                aria-expanded={sheetOpen}
+                className="grid h-7 shrink-0 place-items-center lg:hidden"
               >
-                <Scene3D perf={demo.perf} terrainOverride={demo.terrain} />
-              </Suspense>
-            </div>
+                <span aria-hidden className="h-[5px] w-10 rounded-pill bg-line-strong" />
+              </button>
+              <ParcelPanel />
+              <footer className="shrink-0 space-y-1.5 border-t border-line px-6 py-3">
+                <Disclaimer />
+                <div className="hidden lg:block">
+                  <ServiceStatusList />
+                </div>
+              </footer>
+            </aside>
           )}
-          {hasEstimation && (
-            <div className="pointer-events-none absolute top-3 left-3 z-10">
-              <ViewSwitch />
+
+          {/* @container : les barres d'outils se placent selon la largeur de la zone carte/3D. */}
+          <main className="@container relative min-w-0 flex-1">
+            <h1 className="sr-only">Ilana, estimation de parcelles forestières</h1>
+            {/* La carte reste montée (et garde sa position) pendant que la 3D est affichée. */}
+            {/* inert : ni focus clavier ni exposition aux lecteurs d'écran quand la 3D est affichée. */}
+            <div className={show3d ? "invisible" : undefined} inert={show3d}>
+              <MapView />
+              <div className="pointer-events-none absolute inset-x-4 bottom-8 hidden justify-center lg:flex">
+                <SelectionChip />
+              </div>
+              <div className="pointer-events-none absolute inset-x-3 bottom-24 flex flex-col items-center gap-2 lg:bottom-20">
+                <DrawingHelp />
+                <Notice />
+              </div>
             </div>
-          )}
-          <EstimationSession />
-        </main>
+            {hasEstimation && (
+              <div className={show3d ? "absolute inset-0 z-[5] bg-night" : "hidden"}>
+                <Suspense
+                  fallback={
+                    <p className="absolute inset-0 grid place-items-center text-on-brand/75">
+                      Chargement de la vue 3D…
+                    </p>
+                  }
+                >
+                  <Scene3D perf={demo.perf} terrainOverride={demo.terrain} />
+                </Suspense>
+              </div>
+            )}
+            <div className="pointer-events-none absolute top-4 left-4 z-10">
+              <ViewToolbar />
+            </div>
+            <EstimationSession />
+          </main>
+        </div>
       </div>
       <PrintSummary />
     </>

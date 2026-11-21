@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError, geocode, searchParcel, type GeocodeOut } from "../api/client";
-import { bbox, parseCadastralRef, type AreaGeometry } from "../lib/geo";
+import { bbox, parseCadastralRef, parseCommuneRef, type AreaGeometry } from "../lib/geo";
 import { useStore } from "../store";
+import { ParcelIcon, PinIcon, SearchIcon } from "./icons";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -16,10 +17,20 @@ function useDebounced<T>(value: T, ms: number): T {
 /** Recherche transmise par la page d'accueil (/carte?q=…), lue une seule fois. */
 let initialHandled = false;
 let initialQuery: string | null = new URLSearchParams(window.location.search).get("q");
+/** Une seule recherche initiale (StrictMode exécute les effets deux fois en développement). */
+function claimInitial(): boolean {
+  if (initialHandled) return false;
+  initialHandled = true;
+  return true;
+}
 function takeInitialQuery(): string | null {
   const q = initialQuery;
   initialQuery = null;
-  if (q !== null) window.history.replaceState(null, "", window.location.pathname);
+  if (q !== null) {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("q");
+    window.history.replaceState(null, "", u.pathname + u.search);
+  }
   return q?.trim() || null;
 }
 
@@ -30,42 +41,70 @@ const around = (lon: number, lat: number, d: number): [number, number, number, n
   lat + d * 0.7,
 ];
 
+type Option =
+  | { kind: "parcel"; id: string; insee: string; section: string; numero: string; place: string }
+  | { kind: "place"; id: string; r: GeocodeOut };
+
 /**
- * Recherche : une adresse ou une commune (géocodage), ou directement une référence
- * cadastrale (« 40094 B 141 » ou identifiant à 14 caractères). Une fois la commune choisie,
- * section et numéro suffisent.
+ * Une seule barre de recherche : référence cadastrale (« 40094 B 141 », identifiant à
+ * 14 caractères, ou « Escource B 141 »), commune ou adresse. Suggestions groupées, au clavier
+ * (flèches, Entrée, Échap) comme à la souris.
  */
 export function SearchBox() {
-  const listId = useId();
+  const id = useId();
   const [initial] = useState(takeInitialQuery);
   const [text, setText] = useState(initial ?? "");
-  const [open, setOpen] = useState(initial !== null);
-  const [commune, setCommune] = useState<GeocodeOut | null>(null);
-  const [section, setSection] = useState("");
-  const [numero, setNumero] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [foundRef, setFoundRef] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const select = useStore((s) => s.select);
   const focusOn = useStore((s) => s.focusOn);
 
-  const query = useDebounced(text.trim(), 300);
-  const isRef = parseCadastralRef(query) !== null;
-  const results = useQuery({
+  const query = useDebounced(text.trim(), 250);
+  const direct = parseCadastralRef(query);
+  const communeRef = direct ? null : parseCommuneRef(query);
+  const places = useQuery({
     queryKey: ["geocode", query],
     queryFn: () => geocode(query),
-    enabled: query.length >= 3 && !isRef,
+    enabled: query.length >= 3 && !direct && !communeRef,
     staleTime: 60_000,
   });
+  const commune = useQuery({
+    queryKey: ["geocode", communeRef?.commune],
+    queryFn: () => geocode(communeRef!.commune),
+    enabled: communeRef !== null,
+    staleTime: 60_000,
+  });
+
+  const options = useMemo<Option[]>(() => {
+    if (direct) return [{ kind: "parcel", id: "p", ...direct, place: `commune ${direct.insee}` }];
+    if (communeRef) {
+      const towns = (commune.data ?? []).filter((r) => r.kind === "municipality" && r.citycode);
+      return towns.slice(0, 3).map((r, i) => ({
+        kind: "parcel",
+        id: `p${i}`,
+        insee: r.citycode!,
+        section: communeRef.section,
+        numero: communeRef.numero,
+        place: `${r.label} (${r.citycode})`,
+      }));
+    }
+    return (places.data ?? []).map((r, i) => ({ kind: "place", id: `g${i}`, r }));
+  }, [direct, communeRef, commune.data, places.data]);
 
   async function findParcel(insee: string, sec: string, num: string) {
     setBusy(true);
     setError(null);
+    setHint(null);
     try {
       const p = await searchParcel(insee, sec, num);
       select({ kind: "parcel", parcel: p, geometry: p.geometry as AreaGeometry });
-      setFoundRef(text.trim());
       focusOn(bbox(p.geometry as AreaGeometry));
+      setOpen(false);
+      input.current?.blur();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "La recherche a échoué.");
     } finally {
@@ -73,137 +112,178 @@ export function SearchBox() {
     }
   }
 
-  function pick(r: GeocodeOut) {
-    setOpen(false);
-    setText(r.label);
+  function pick(o: Option) {
+    if (o.kind === "parcel") {
+      void findParcel(o.insee, o.section, o.numero);
+      return;
+    }
+    const r = o.r;
     if (r.kind === "municipality" && r.citycode) {
-      setCommune(r);
       focusOn(around(r.lon, r.lat, 0.04));
+      setText(`${r.label} `);
+      setHint(`Ajoute la section et le numéro, par exemple « ${r.label} B 141 ».`);
+      input.current?.focus();
     } else {
       focusOn(around(r.lon, r.lat, 0.004));
-    }
-  }
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    const ref = parseCadastralRef(text);
-    if (ref) {
+      setText(r.label);
       setOpen(false);
-      void findParcel(ref.insee, ref.section, ref.numero);
-    } else if (results.data?.[0]) {
-      pick(results.data[0]);
     }
   }
 
   // Référence cadastrale venue de l'accueil : la parcelle s'affiche directement.
   useEffect(() => {
     const ref = initial ? parseCadastralRef(initial) : null;
-    if (!ref || initialHandled) return;
-    initialHandled = true; // StrictMode exécute les effets deux fois en développement
+    if (!ref || !claimInitial()) return;
     queueMicrotask(() => void findParcel(ref.insee, ref.section, ref.numero));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const showList = open && !isRef && query.length >= 3 && (results.data?.length ?? 0) > 0;
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setOpen(true);
+      const n = options.length || 1;
+      setActive((a) => (a + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      // Référence complète tapée : pas besoin d'attendre les suggestions.
+      const now = parseCadastralRef(text);
+      if (now) {
+        void findParcel(now.insee, now.section, now.numero);
+        return;
+      }
+      const o = options[Math.min(active, options.length - 1)];
+      if (o) pick(o);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  const loading = (places.isFetching || commune.isFetching) && options.length === 0;
+  const showList =
+    open && query.length >= 3 && (options.length > 0 || loading || communeRef !== null);
+  const parcels = options.filter((o) => o.kind === "parcel");
+  const towns = options.filter((o) => o.kind === "place" && o.r.kind === "municipality");
+  const addresses = options.filter((o) => o.kind === "place" && o.r.kind !== "municipality");
+  const optId = (o: Option) => `${id}-${o.id}`;
+  const current = options[Math.min(active, options.length - 1)];
+
+  const renderRow = (o: Option) => {
+    const selected = current?.id === o.id;
+    return (
+      <li
+        key={o.id}
+        id={optId(o)}
+        role="option"
+        aria-selected={selected}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => pick(o)}
+        onMouseEnter={() => setActive(options.indexOf(o))}
+        className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 ${
+          selected ? "bg-accent-soft" : ""
+        }`}
+      >
+        {o.kind === "parcel" ? (
+          <>
+            <ParcelIcon className="shrink-0 text-ink" />
+            <span className="min-w-0 flex-1">
+              <span className="font-bold">
+                Section {o.section.replace(/^0/, "")}, n° {Number(o.numero)}
+              </span>
+              <span className="text-ink-muted">, {o.place}</span>
+            </span>
+            {selected && <span className="shrink-0 text-xs text-ink-muted">Entrée</span>}
+          </>
+        ) : (
+          <>
+            <PinIcon className="shrink-0 text-ink-muted" />
+            <span className="min-w-0 flex-1 truncate">{o.r.label}</span>
+            {o.r.kind === "municipality" && (
+              <span className="shrink-0 text-xs text-ink-muted">Centrer la carte</span>
+            )}
+          </>
+        )}
+      </li>
+    );
+  };
+  const renderGroup = (label: string, items: Option[]) =>
+    items.length === 0 ? null : (
+      <li key={label} role="presentation">
+        <p className="px-3 pt-2 pb-1 text-xs font-bold text-ink-muted">{label}</p>
+        <ul role="group" aria-label={label}>
+          {items.map(renderRow)}
+        </ul>
+      </li>
+    );
 
   return (
-    <div className="space-y-3">
-      <form onSubmit={onSubmit} role="search" className="relative">
-        <label htmlFor={`${listId}-q`} className="mb-1 block text-sm font-semibold">
-          Où se trouve la parcelle ?
-        </label>
-        <input
-          id={`${listId}-q`}
-          type="search"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setOpen(true);
-            setCommune(null);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder="Commune, adresse ou 40094 B 141"
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={showList}
-          aria-controls={`${listId}-list`}
-          className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2.5 text-base placeholder:text-ink-muted"
-        />
-        {showList && (
-          <ul
-            id={`${listId}-list`}
-            role="listbox"
-            className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-line bg-surface-raised shadow-md"
-          >
-            {results.data!.map((r) => (
-              <li key={`${r.label}-${r.lon}-${r.lat}`} role="option" aria-selected={false}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pick(r)}
-                  className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-surface-sunken"
-                >
-                  <span>{r.label}</span>
-                  <span className="shrink-0 text-xs text-ink-muted">
-                    {r.kind === "municipality" ? "commune" : "adresse"}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </form>
-
-      {commune && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void findParcel(commune.citycode!, section, numero);
-          }}
-          className="grid grid-cols-[1fr_1fr_auto] items-end gap-2"
-          aria-label={`Référence cadastrale à ${commune.label}`}
+    <div role="search" className="relative w-full">
+      <label htmlFor={`${id}-q`} className="sr-only">
+        Où se trouve la parcelle ?
+      </label>
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted" />
+      <input
+        ref={input}
+        id={`${id}-q`}
+        type="search"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setOpen(true);
+          setActive(0);
+          setError(null);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={onKeyDown}
+        placeholder="Commune, adresse ou 40094 B 141"
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && current ? optId(current) : undefined}
+        aria-busy={busy}
+        className="w-full rounded-md border border-line-strong bg-surface-sunken py-2.5 pr-3 pl-11 text-base placeholder:text-ink-muted focus:border-accent focus:bg-surface-raised"
+      />
+      {showList && (
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          aria-label="Suggestions"
+          className="absolute inset-x-0 top-full z-30 mt-2 max-h-[70vh] overflow-y-auto rounded-lg border border-line bg-surface-raised p-2 shadow-md"
         >
-          <label className="text-sm">
-            <span className="mb-1 block">Section</span>
-            <input
-              value={section}
-              onChange={(e) => setSection(e.target.value.toUpperCase())}
-              maxLength={2}
-              required
-              placeholder="B"
-              className="w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2 uppercase"
-            />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block">Numéro</span>
-            <input
-              value={numero}
-              onChange={(e) => setNumero(e.target.value.replace(/\D/g, ""))}
-              maxLength={4}
-              required
-              inputMode="numeric"
-              placeholder="141"
-              className="tabular w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-md bg-brand px-3 py-2 font-semibold text-on-brand hover:bg-brand/90 disabled:opacity-60"
+          {hint && !communeRef && (
+            <li role="presentation" className="px-3 py-2 text-sm font-semibold text-ink">
+              {hint}
+            </li>
+          )}
+          {loading && <li className="px-3 py-2 text-sm text-ink-muted">Recherche…</li>}
+          {communeRef && !loading && parcels.length === 0 && (
+            <li className="px-3 py-2 text-sm text-ink-muted">
+              Aucune commune ne correspond à « {communeRef.commune} ».
+            </li>
+          )}
+          {renderGroup(direct ? "Parcelle" : "Parcelle cadastrale", parcels)}
+          {renderGroup("Communes", towns)}
+          {renderGroup("Adresses", addresses)}
+          <li
+            role="presentation"
+            className="mt-1 border-t border-line px-3 pt-2 pb-1 text-sm text-ink-muted"
           >
-            {busy ? "…" : "Trouver"}
-          </button>
-        </form>
+            Astuce : tape directement « 40094 B 141 » ou « Escource B 141 ».
+          </li>
+        </ul>
       )}
-
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
+      {!showList && (error || hint) && (
+        <p
+          role={error ? "alert" : "status"}
+          className={`absolute inset-x-0 top-full z-30 mt-2 rounded-md px-3 py-2 text-sm shadow-md ${
+            error ? "bg-danger text-white" : "bg-brand text-on-brand"
+          }`}
+        >
+          {error ?? hint}
         </p>
-      )}
-      {isRef && !commune && !busy && foundRef !== query && (
-        <p className="text-sm text-ink-muted">Appuie sur Entrée pour afficher cette parcelle.</p>
       )}
     </div>
   );

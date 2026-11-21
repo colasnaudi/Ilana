@@ -34,8 +34,10 @@ describe("ResultsPanel", () => {
     expect(screen.getByRole("heading", { name: /^Confiance/ })).toBeInTheDocument();
     expect(screen.getByText(/encore à calibrer/)).toBeInTheDocument();
     expect(screen.getByText("Hauteur dominante H0")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Histogramme des hauteurs" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Valeur et prix" }));
     expect(screen.getByText("Volume par catégorie de diamètre")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Peuplement" }));
+    expect(screen.getByRole("img", { name: "Histogramme des hauteurs" })).toBeInTheDocument();
     // Tableau accessible de l'histogramme : 600 arbres au total
     const table = screen.getAllByRole("table")[0]!;
     const total = within(table)
@@ -48,6 +50,7 @@ describe("ResultsPanel", () => {
   it("recalcule instantanément quand le prix change", async () => {
     renderWithQuery(<ResultsPanel />);
     const [low] = await valueRange();
+    fireEvent.click(screen.getByRole("tab", { name: "Valeur et prix" }));
     fireEvent.change(screen.getByRole("slider", { name: /Prix du bois/ }), {
       target: { value: "2" },
     });
@@ -61,15 +64,18 @@ describe("ResultsPanel", () => {
     renderWithQuery(<ResultsPanel />);
     await valueRange();
     expect(screen.queryByText(/^Récolte de/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Valeur et prix" }));
     fireEvent.change(screen.getByRole("slider", { name: /Part du volume récoltée/ }), {
       target: { value: "0.3" },
     });
-    expect(screen.getByText(/^Récolte de 30 %/)).toBeInTheDocument();
+    // Rappelée sous la valeur (en tête) et détaillée sous le curseur.
+    expect(screen.getAllByText(/^Récolte de 30 %/)).toHaveLength(2);
   });
 
   it("signale qu'un changement de groupe d'essence demande un nouveau repérage", async () => {
     renderWithQuery(<ResultsPanel />);
     await valueRange();
+    fireEvent.click(screen.getByRole("tab", { name: "Peuplement" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Essence principale" }), {
       target: { value: "chene" },
     });
