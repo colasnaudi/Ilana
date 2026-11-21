@@ -143,8 +143,10 @@ export default function Scene3D({
         <CameraRig size={size} ground={ground} fitSeq={fitSeq} autoRotate={perf} />
         {grid && <Terrain grid={grid} origin={origin} parcel={parcel} />}
         <Outline parcel={parcel} origin={origin} grid={grid} fallbackZ={ground} />
+        {/* Changer de groupe d'essences change la géométrie, donc recrée le maillage
+            d'instances : la clé remonte le composant pour réécrire matrices et couleurs. */}
         <Trees
-          key={`${est.id}-${capacity}`}
+          key={`${est.id}-${capacity}-${live?.group ?? "resineux"}`}
           group={live?.group ?? "resineux"}
           capacity={capacity}
           colors={colors}
