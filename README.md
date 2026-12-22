@@ -177,3 +177,7 @@ Pour aller plus loin : [`PLAN.md`](PLAN.md) (avancement et décisions techniques
 ## Données
 
 Sources : IGN (LiDAR HD, BD Forêt V2, Parcellaire Express) et DGFiP (cadastre), sous [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Ilana est un projet indépendant, sans lien avec ces organismes.
+
+## Licence
+
+Le code est publié sous licence [MIT](LICENSE). Les données IGN et DGFiP, dont l'échantillon de `data/samples/`, restent sous Licence Ouverte 2.0.
