@@ -37,8 +37,7 @@ def _out(p: Parcel) -> ParcelOut:
 SOURCE_MESSAGES = {
     "cadastre": "Le service du cadastre de l'IGN ne répond pas pour le moment. "
     "Réessaie dans quelques minutes.",
-    "bdforet": "La BD Forêt de l'IGN ne répond pas pour le moment. "
-    "Réessaie dans quelques minutes.",
+    "bdforet": "La BD Forêt de l'IGN ne répond pas pour le moment. Réessaie dans quelques minutes.",
     "geocode": "La recherche d'adresse de l'IGN ne répond pas pour le moment. "
     "Réessaie dans quelques minutes.",
 }
