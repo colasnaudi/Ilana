@@ -1,6 +1,8 @@
 # Démarrage : docker compose up --build   →   http://localhost:5173
 # Toutes les variables ont une valeur par défaut ; un fichier .env (voir .env.example) peut les surcharger.
 
+name: ilana
+
 x-python-env: &python-env
   DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://sylva:sylva@db:5432/sylva}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
